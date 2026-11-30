@@ -37,7 +37,8 @@ import { LoadingScreen, Page, PageHeaderShared } from '@shared/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TbCheck, TbCopy, TbHash, TbRefresh, TbTrash } from 'react-icons/tb';
+import { TbCheck, TbCopy, TbRefresh, TbTrash } from 'react-icons/tb';
+import { QwdttIcon } from '@shared/ui/logos';
 
 function formatBytes(value: number): string {
     if (!value) {
@@ -180,7 +181,7 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
 
     return (
         <Page title={t('constants.qwdtt')}>
-            <PageHeaderShared icon={<TbHash size={24} />} title={t('constants.qwdtt')} />
+            <PageHeaderShared icon={<QwdttIcon size={24} />} title={t('constants.qwdtt')} />
             <Stack gap="md">
                 <Alert color="blue" title={t('qwdtt.page.component.sidecar-egress-title')}>
                     {t('qwdtt.page.component.sidecar-egress-body')}
@@ -189,7 +190,10 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                 <Card padding="lg" radius="md" withBorder>
                     <Stack gap="sm">
                         <Group justify="space-between">
-                            <Title order={4}>{t('qwdtt.page.component.settings')}</Title>
+                            <Group gap="xs">
+                                <QwdttIcon size={20} />
+                                <Title order={4}>{t('qwdtt.page.component.settings')}</Title>
+                            </Group>
                             <Group>
                                 <Switch
                                     checked={enabled}

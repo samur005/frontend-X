@@ -1,0 +1,66 @@
+import { CSSProperties, SVGProps } from 'react'
+
+/**
+ * Remnawave-X protocol icons in the same outline style as the Tabler icons
+ * used across the panel (24px grid, 2px stroke, round caps, currentColor).
+ * Drop-in for react-icons: `size` defaults to 1em, `color` sets the stroke.
+ */
+export interface IProtocolIconProps extends Omit<SVGProps<SVGSVGElement>, 'color' | 'ref'> {
+    color?: string
+    size?: number | string
+    style?: CSSProperties
+    title?: string
+}
+
+function ProtocolIconBase(props: IProtocolIconProps & { children: React.ReactNode }) {
+    const { children, color, size = '1em', style, title, ...rest } = props
+    return (
+        <svg
+            aria-hidden={title ? undefined : true}
+            fill="none"
+            height={size}
+            role={title ? 'img' : undefined}
+            stroke={color ?? 'currentColor'}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            style={{ verticalAlign: 'middle', flexShrink: 0, ...style }}
+            viewBox="0 0 24 24"
+            width={size}
+            xmlns="http://www.w3.org/2000/svg"
+            {...rest}
+        >
+            {title ? <title>{title}</title> : null}
+            {children}
+        </svg>
+    )
+}
+
+/**
+ * qWDTT: two endpoints joined by a tunnel that hops through a TURN relay
+ * (the square on top), i.e. WireGuard over DTLS/TURN.
+ */
+export function QwdttIcon(props: IProtocolIconProps) {
+    return (
+        <ProtocolIconBase {...props}>
+            <circle cx="5" cy="17" r="2" />
+            <circle cx="19" cy="17" r="2" />
+            <rect height="5" rx="1.5" width="5" x="9.5" y="3.5" />
+            <path d="M6.4 15.4c1.3 -1.7 2.3 -3.9 3.1 -6.4" />
+            <path d="M17.6 15.4c-1.3 -1.7 -2.3 -3.9 -3.1 -6.4" />
+        </ProtocolIconBase>
+    )
+}
+
+/**
+ * AmneziaWG: a shield (WireGuard tunnel) with a junk-packet zigzag inside,
+ * standing for the obfuscation layer.
+ */
+export function AwgIcon(props: IProtocolIconProps) {
+    return (
+        <ProtocolIconBase {...props}>
+            <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
+            <path d="M8 12.5l2 -2.5l2 2.5l2 -2.5l2 2.5" />
+        </ProtocolIconBase>
+    )
+}

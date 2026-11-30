@@ -14,6 +14,7 @@ import {
 import { showModal } from '@shared/_modals/show-modal'
 import { WithDndSortable } from '@shared/hocs/with-dnd-sortable'
 import { EntityCardShared } from '@shared/ui/entity-card'
+import { AwgIcon, QwdttIcon } from '@shared/ui/logos'
 import { formatInt } from '@shared/utils/misc'
 
 interface IProps {
@@ -22,6 +23,7 @@ interface IProps {
     handleDeleteInternalSquad: (internalSquadUuid: string, internalSquadName: string) => void
     handleRemoveFromUsers: (internalSquadUuid: string, internalSquadName: string) => void
     internalSquad: GetInternalSquadsCommand.Response['response']['internalSquads'][number] & {
+        includeAwg?: boolean
         includeQwdtt?: boolean
     }
     isDragOverlay?: boolean
@@ -92,8 +94,25 @@ export function InternalSquadCardWidget(props: IProps) {
                                 </Tooltip>
                                 {internalSquad.includeQwdtt ? (
                                     <Tooltip label={t('internal-squads.drawer.widget.include-qwdtt')}>
-                                        <Badge color="violet" size="lg" variant="soft">
+                                        <Badge
+                                            color="violet"
+                                            leftSection={<QwdttIcon size={16} />}
+                                            size="lg"
+                                            variant="soft"
+                                        >
                                             {t('constants.qwdtt')}
+                                        </Badge>
+                                    </Tooltip>
+                                ) : null}
+                                {internalSquad.includeAwg ? (
+                                    <Tooltip label={t('internal-squads.drawer.widget.include-awg')}>
+                                        <Badge
+                                            color="orange"
+                                            leftSection={<AwgIcon size={16} />}
+                                            size="lg"
+                                            variant="soft"
+                                        >
+                                            {t('constants.awg-short')}
                                         </Badge>
                                     </Tooltip>
                                 ) : null}

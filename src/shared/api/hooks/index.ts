@@ -65,3 +65,5 @@ export * from './users/users.query.hooks'
 
 export * from './qwdtt/qwdtt.query.hooks'
 export * from './qwdtt/qwdtt.mutation.hooks'
+export * from './awg/awg.query.hooks'
+export * from './awg/awg.mutation.hooks'

@@ -23,12 +23,15 @@ import { useTranslation } from 'react-i18next'
 import { HiQuestionMarkCircle } from 'react-icons/hi'
 import { PiFloppyDiskDuotone } from 'react-icons/pi'
 
+import { AWG_DEFAULT_PORT } from '@shared/api/awg-contract'
 import { DrawerFooter } from '@shared/ui/drawer-footer'
 import { TemplateInfoPopoverShared } from '@shared/ui/popovers'
 import { PopoverWithInfoShared } from '@shared/ui/popovers/popover-with-info'
+import { AwgIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
 import { SectionCard } from '@shared/ui/section-card'
 
 import { HostVisibility } from './host-visibility'
+import { AwgHostSection } from './awg/awg-host-section'
 import { QwdttHostSection } from './qwdtt/qwdtt-host-section'
 import { IProps } from './interfaces'
 import { getHostJsonFields } from './json-fields'
@@ -38,6 +41,44 @@ import {
     HostOptionsSection,
     IHostFormData
 } from './options'
+
+/**
+ * AWG hosts are WireGuard profiles: TLS, transport and Xray/Mihomo-only options
+ * do not apply, so they are hidden from the options picker.
+ */
+const AWG_HIDDEN_HOST_OPTIONS = [
+    'nodes',
+    'sni',
+    'overrideSniFromAddress',
+    'keepSniBlank',
+    'securityLayer',
+    'fingerprint',
+    'vlessRouteId',
+    'host',
+    'path',
+    'alpn',
+    'xrayJsonTemplateUuid',
+    'mapper',
+    'muxParams',
+    'finalMask',
+    'xhttpExtraParams',
+    'sockoptParams',
+    'pinnedPeerCertSha256',
+    'verifyPeerCertByName',
+    'mihomoX25519',
+    'mihomoIpVersion'
+]
+const QWDTT_HIDDEN_HOST_OPTIONS = ['nodes']
+const NO_HIDDEN_HOST_OPTIONS: string[] = []
+
+function HostTypeLabel(props: { children: React.ReactNode; icon: React.ReactNode }) {
+    return (
+        <Group gap={6} justify="center" wrap="nowrap">
+            {props.icon}
+            <span>{props.children}</span>
+        </Group>
+    )
+}
 
 export const BaseHostForm = <
     T extends
@@ -83,7 +124,7 @@ export const BaseHostForm = <
 
     const hostJsonFields = useMemo(() => getHostJsonFields(t), [t])
 
-    // Remnawave-X: qWDTT host type (no Xray inbound, exactly one node).
+    // Remnawave-X: qWDTT / AWG host types (no Xray inbound, exactly one node).
     const anyForm = form as unknown as {
         getValues: () => Record<string, unknown>
         setFieldValue: (path: string, value: unknown) => void
@@ -92,6 +133,9 @@ export const BaseHostForm = <
         setTouched: (values: Record<string, boolean>) => void
     }
     const [isQwdtt, setIsQwdtt] = useState(() => Boolean(anyForm.getValues().isQwdtt))
+    const [isAwg, setIsAwg] = useState(() => Boolean(anyForm.getValues().isAwg))
+    const isSidecar = isQwdtt || isAwg
+    const hostKind = isAwg ? 'awg' : isQwdtt ? 'qwdtt' : 'xray'
     const [qwdttNode, setQwdttNode] = useState<null | string>(() => {
         const current = anyForm.getValues().nodes as string[] | undefined
         return current && current.length > 0 ? current[0] : null
@@ -103,6 +147,7 @@ export const BaseHostForm = <
         () => anyForm.getValues().port as number | undefined
     )
     form.watch('isQwdtt' as never, ({ value }: { value: unknown }) => setIsQwdtt(Boolean(value)))
+    form.watch('isAwg' as never, ({ value }: { value: unknown }) => setIsAwg(Boolean(value)))
     form.watch('address' as never, ({ value }: { value: unknown }) =>
         setQwdttAddress(value as string | undefined)
     )
@@ -121,20 +166,25 @@ export const BaseHostForm = <
     }
 
     const switchHostType = (value: string) => {
-        if (value === 'qwdtt') {
-            const values = anyForm.getValues()
-            anyForm.setFieldValue('isQwdtt', true)
+        const values = anyForm.getValues()
+        if (value === 'qwdtt' || value === 'awg') {
+            const wasSidecar = Boolean(values.isQwdtt) || Boolean(values.isAwg)
+            anyForm.setFieldValue('isQwdtt', value === 'qwdtt')
+            anyForm.setFieldValue('isAwg', value === 'awg')
             anyForm.setFieldValue('inbound', undefined)
             const currentNodes = (values.nodes as string[] | undefined) ?? []
             anyForm.setFieldValue('nodes', currentNodes.slice(0, 1))
-            if (!values.port) {
-                anyForm.setFieldValue('port', 56000)
+            // Default sidecar port, unless the admin already set one for this type.
+            const defaultPort = value === 'awg' ? AWG_DEFAULT_PORT : 56000
+            if (!values.port || !wasSidecar || values.port === 56000 || values.port === AWG_DEFAULT_PORT) {
+                anyForm.setFieldValue('port', defaultPort)
             }
         } else {
             anyForm.setFieldValue('isQwdtt', false)
+            anyForm.setFieldValue('isAwg', false)
             anyForm.setFieldValue('inbound', { configProfileUuid: '', configProfileInboundUuid: '' })
         }
-        markDirty('isQwdtt', 'inbound', 'nodes', 'port')
+        markDirty('isQwdtt', 'isAwg', 'inbound', 'nodes', 'port')
     }
 
     const selectQwdttNode = (nodeUuid: null | string) => {
@@ -188,6 +238,7 @@ export const BaseHostForm = <
     const saveInbound = (inbound: string, configProfileUuid: string) => {
         form.setValues({
             isQwdtt: false,
+            isAwg: false,
             inbound: {
                 configProfileInboundUuid: inbound,
                 configProfileUuid
@@ -302,7 +353,11 @@ export const BaseHostForm = <
     return (
         <form onSubmit={handleSubmit}>
             <HostFormDataProvider value={hostFormData}>
-                <HostOptionsProvider form={form} hideFields={isQwdtt ? ['nodes'] : []} isBulkEdit={isBulkEdit}>
+                <HostOptionsProvider
+                    form={form}
+                    hideFields={isAwg ? AWG_HIDDEN_HOST_OPTIONS : isQwdtt ? QWDTT_HIDDEN_HOST_OPTIONS : NO_HIDDEN_HOST_OPTIONS}
+                    isBulkEdit={isBulkEdit}
+                >
                     <Stack>
                         <SectionCard.Root>
                             <SectionCard.Section>
@@ -320,12 +375,34 @@ export const BaseHostForm = <
 
                                     <SegmentedControl
                                         data={[
-                                            { label: t('qwdtt-host.type-xray'), value: 'xray' },
-                                            { label: t('qwdtt-host.type-qwdtt'), value: 'qwdtt' }
+                                            {
+                                                label: (
+                                                    <HostTypeLabel icon={<XrayLogo size={14} />}>
+                                                        {t('qwdtt-host.type-xray')}
+                                                    </HostTypeLabel>
+                                                ),
+                                                value: 'xray'
+                                            },
+                                            {
+                                                label: (
+                                                    <HostTypeLabel icon={<QwdttIcon size={14} />}>
+                                                        {t('qwdtt-host.type-qwdtt')}
+                                                    </HostTypeLabel>
+                                                ),
+                                                value: 'qwdtt'
+                                            },
+                                            {
+                                                label: (
+                                                    <HostTypeLabel icon={<AwgIcon size={14} />}>
+                                                        {t('awg-host.type-awg')}
+                                                    </HostTypeLabel>
+                                                ),
+                                                value: 'awg'
+                                            }
                                         ]}
                                         fullWidth
                                         onChange={switchHostType}
-                                        value={isQwdtt ? 'qwdtt' : 'xray'}
+                                        value={hostKind}
                                     />
 
                                     {isQwdtt && (
@@ -339,7 +416,18 @@ export const BaseHostForm = <
                                         />
                                     )}
 
-                                    <Stack gap="xs" display={isQwdtt ? 'none' : undefined}>
+                                    {isAwg && (
+                                        <AwgHostSection
+                                            address={qwdttAddress}
+                                            error={form.errors.nodes ?? null}
+                                            nodes={nodes}
+                                            onNodeChange={selectQwdttNode}
+                                            port={qwdttPort}
+                                            selectedNodeUuid={qwdttNode}
+                                        />
+                                    )}
+
+                                    <Stack gap="xs" display={isSidecar ? 'none' : undefined}>
                                         <HostSelectInboundFeature
                                             activeConfigProfileInbound={
                                                 form.getValues().inbound
@@ -386,11 +474,13 @@ export const BaseHostForm = <
                                             }
                                             {...form.getInputProps('address')}
                                             placeholder={
-                                                isQwdtt
-                                                    ? t('qwdtt-host.address-placeholder')
-                                                    : 'example.com'
+                                                isAwg
+                                                    ? t('awg-host.address-placeholder')
+                                                    : isQwdtt
+                                                      ? t('qwdtt-host.address-placeholder')
+                                                      : 'example.com'
                                             }
-                                            required={!removeRequiredFields && !isQwdtt}
+                                            required={!removeRequiredFields && !isSidecar}
                                             rightSection={patternHoverCard(true, true, true)}
                                             rightSectionPointerEvents="auto"
                                             w="65%"
@@ -423,7 +513,7 @@ export const BaseHostForm = <
                                             }
                                             max={65535}
                                             min={1}
-                                            placeholder={isQwdtt ? '56000' : '443'}
+                                            placeholder={isAwg ? String(AWG_DEFAULT_PORT) : isQwdtt ? '56000' : '443'}
                                             required={!removeRequiredFields}
                                             w="30%"
                                         />

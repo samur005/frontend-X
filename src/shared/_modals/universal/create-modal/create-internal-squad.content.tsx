@@ -8,6 +8,7 @@ import { showModal } from '@shared/_modals/show-modal'
 import { queryClient } from '@shared/api'
 import { useCreateInternalSquad } from '@shared/api/hooks/internal-squads/internal-squads.mutation.hooks'
 import { QueryKeys } from '@shared/api/hooks/keys-factory'
+import { AwgIcon, QwdttIcon } from '@shared/ui/logos'
 
 interface IProps {
     onClose: () => void
@@ -23,6 +24,7 @@ export const CreateInternalSquadContent = (props: IProps) => {
     }
 
     const [includeQwdtt, setIncludeQwdtt] = useState(false)
+    const [includeAwg, setIncludeAwg] = useState(false)
 
     const nameField = useField<CreateInternalSquadCommand.RequestBody['name']>({
         initialValue: '',
@@ -60,7 +62,8 @@ export const CreateInternalSquadContent = (props: IProps) => {
                     variables: {
                         name: nameField.getValue(),
                         inbounds: [],
-                        includeQwdtt
+                        includeQwdtt,
+                        includeAwg
                     }
                 })
             }}
@@ -76,8 +79,24 @@ export const CreateInternalSquadContent = (props: IProps) => {
                 <Checkbox
                     checked={includeQwdtt}
                     description={t('internal-squads.drawer.widget.include-qwdtt-description')}
-                    label={t('internal-squads.drawer.widget.include-qwdtt')}
+                    label={
+                        <Group component="span" gap={6} wrap="nowrap">
+                            <QwdttIcon size={16} />
+                            {t('internal-squads.drawer.widget.include-qwdtt')}
+                        </Group>
+                    }
                     onChange={(event) => setIncludeQwdtt(event.currentTarget.checked)}
+                />
+                <Checkbox
+                    checked={includeAwg}
+                    description={t('internal-squads.drawer.widget.include-awg-description')}
+                    label={
+                        <Group component="span" gap={6} wrap="nowrap">
+                            <AwgIcon size={16} />
+                            {t('internal-squads.drawer.widget.include-awg')}
+                        </Group>
+                    }
+                    onChange={(event) => setIncludeAwg(event.currentTarget.checked)}
                 />
                 <Group justify="flex-end">
                     <Button color="gray" onClick={onClose} variant="soft">

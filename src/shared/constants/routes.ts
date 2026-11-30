@@ -25,6 +25,7 @@ export const ROUTES = {
             EXTERNAL_SQUADS: '/dashboard/management/external-squads',
             REMNAWAVE_SETTINGS: '/dashboard/management/settings',
             QWDTT: '/dashboard/management/qwdtt',
+            AWG: '/dashboard/management/awg',
             NODE_PLUGINS: {
                 ROOT: '/dashboard/management/plugins',
                 NODE_PLUGIN_BY_UUID: '/dashboard/management/plugins/:uuid'

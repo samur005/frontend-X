@@ -1,5 +1,6 @@
 import { LoginPage } from '@pages/auth/login'
 import { Oauth2CallbackPage } from '@pages/auth/oauth2-callback/oauth2-callback.page'
+import { AwgPageConnector } from '@pages/dashboard/awg/connectors'
 import { ConfigProfilesPageConnector } from '@pages/dashboard/config-profiles/connectors'
 import { ConfigProfileByUuidPageConnector } from '@pages/dashboard/config-profiles/connectors/config-profile-by-uuid.page.connector'
 import { InfraBillingPageConnector } from '@pages/dashboard/crm/infra-billing/connectors/infra-billing.page.connector'
@@ -121,6 +122,10 @@ const router = createBrowserRouter(
                         <Route
                             element={<QwdttPageConnector />}
                             path={ROUTES.DASHBOARD.MANAGEMENT.QWDTT}
+                        />
+                        <Route
+                            element={<AwgPageConnector />}
+                            path={ROUTES.DASHBOARD.MANAGEMENT.AWG}
                         />
 
                         <Route path={ROUTES.DASHBOARD.MANAGEMENT.NODE_PLUGINS.ROOT}>

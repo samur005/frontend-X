@@ -5,6 +5,7 @@ import { PiTag, PiUsers } from 'react-icons/pi'
 import { TbEdit } from 'react-icons/tb'
 
 import { showModal } from '@shared/_modals/show-modal'
+import { AwgIcon, QwdttIcon } from '@shared/ui/logos'
 import { formatInt } from '@shared/utils/misc'
 
 import classes from './Checkbox.module.css'
@@ -55,8 +56,23 @@ export const InternalSquadCheckboxCard = memo((props: IProps) => {
                         {internalSquad.info.inboundsCount}
                     </Badge>
                     {internalSquad.includeQwdtt ? (
-                        <Badge color="violet" size="md" variant="light">
+                        <Badge
+                            color="violet"
+                            leftSection={<QwdttIcon size={14} />}
+                            size="md"
+                            variant="light"
+                        >
                             {t('constants.qwdtt')}
+                        </Badge>
+                    ) : null}
+                    {internalSquad.includeAwg ? (
+                        <Badge
+                            color="orange"
+                            leftSection={<AwgIcon size={14} />}
+                            size="md"
+                            variant="light"
+                        >
+                            {t('constants.awg-short')}
                         </Badge>
                     ) : null}
                     {!hideEditButton && (
