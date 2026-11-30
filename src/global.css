@@ -147,3 +147,36 @@ body {
     scrollbar-width: thin;
     scrollbar-color: #0d9488 rgba(22, 27, 35, 0.6);
 }
+
+/* ---------- Mobile / tablet responsiveness (Remnawave X) ---------- */
+
+@media (max-width: 64rem) {
+    /* Never let a stray wide element push the whole page sideways. */
+    html,
+    body {
+        overflow-x: clip;
+    }
+
+    /* Mantine React Table pagination bar (Users, HWID, SRH, torrent reports). */
+    [class*='MRT_TablePagination-module_root'] {
+        flex-wrap: wrap;
+        justify-content: center;
+        row-gap: var(--mantine-spacing-xs);
+        column-gap: var(--mantine-spacing-sm);
+    }
+
+    /* Long hashes, keys and links in inline code must wrap instead of overflowing. */
+    .mantine-Code-root:not([data-block]) {
+        overflow-wrap: anywhere;
+    }
+}
+
+/* iOS Safari zooms into any focused field under 16px; keep the layout steady on iPhone. */
+@supports (-webkit-touch-callout: none) {
+    @media (max-width: 64rem) {
+        .mantine-Input-input,
+        .mantine-PillsInputField-field {
+            font-size: 16px !important;
+        }
+    }
+}

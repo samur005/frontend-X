@@ -25,14 +25,13 @@ import { PiFloppyDiskDuotone } from 'react-icons/pi'
 
 import { AWG_DEFAULT_PORT } from '@shared/api/awg-contract'
 import { DrawerFooter } from '@shared/ui/drawer-footer'
+import { AwgIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
 import { TemplateInfoPopoverShared } from '@shared/ui/popovers'
 import { PopoverWithInfoShared } from '@shared/ui/popovers/popover-with-info'
-import { AwgIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
 import { SectionCard } from '@shared/ui/section-card'
 
-import { HostVisibility } from './host-visibility'
 import { AwgHostSection } from './awg/awg-host-section'
-import { QwdttHostSection } from './qwdtt/qwdtt-host-section'
+import { HostVisibility } from './host-visibility'
 import { IProps } from './interfaces'
 import { getHostJsonFields } from './json-fields'
 import {
@@ -41,6 +40,7 @@ import {
     HostOptionsSection,
     IHostFormData
 } from './options'
+import { QwdttHostSection } from './qwdtt/qwdtt-host-section'
 
 /**
  * AWG hosts are WireGuard profiles: TLS, transport and Xray/Mihomo-only options
@@ -73,9 +73,11 @@ const NO_HIDDEN_HOST_OPTIONS: string[] = []
 
 function HostTypeLabel(props: { children: React.ReactNode; icon: React.ReactNode }) {
     return (
-        <Group gap={6} justify="center" wrap="nowrap">
+        <Group gap={6} justify="center" style={{ minWidth: 0 }} wrap="nowrap">
             {props.icon}
-            <span>{props.children}</span>
+            <span style={{ minWidth: 0, overflowWrap: 'anywhere', whiteSpace: 'normal' }}>
+                {props.children}
+            </span>
         </Group>
     )
 }
@@ -176,13 +178,21 @@ export const BaseHostForm = <
             anyForm.setFieldValue('nodes', currentNodes.slice(0, 1))
             // Default sidecar port, unless the admin already set one for this type.
             const defaultPort = value === 'awg' ? AWG_DEFAULT_PORT : 56000
-            if (!values.port || !wasSidecar || values.port === 56000 || values.port === AWG_DEFAULT_PORT) {
+            if (
+                !values.port ||
+                !wasSidecar ||
+                values.port === 56000 ||
+                values.port === AWG_DEFAULT_PORT
+            ) {
                 anyForm.setFieldValue('port', defaultPort)
             }
         } else {
             anyForm.setFieldValue('isQwdtt', false)
             anyForm.setFieldValue('isAwg', false)
-            anyForm.setFieldValue('inbound', { configProfileUuid: '', configProfileInboundUuid: '' })
+            anyForm.setFieldValue('inbound', {
+                configProfileUuid: '',
+                configProfileInboundUuid: ''
+            })
         }
         markDirty('isQwdtt', 'isAwg', 'inbound', 'nodes', 'port')
     }
@@ -355,7 +365,13 @@ export const BaseHostForm = <
             <HostFormDataProvider value={hostFormData}>
                 <HostOptionsProvider
                     form={form}
-                    hideFields={isAwg ? AWG_HIDDEN_HOST_OPTIONS : isQwdtt ? QWDTT_HIDDEN_HOST_OPTIONS : NO_HIDDEN_HOST_OPTIONS}
+                    hideFields={
+                        isAwg
+                            ? AWG_HIDDEN_HOST_OPTIONS
+                            : isQwdtt
+                              ? QWDTT_HIDDEN_HOST_OPTIONS
+                              : NO_HIDDEN_HOST_OPTIONS
+                    }
                     isBulkEdit={isBulkEdit}
                 >
                     <Stack>
@@ -513,7 +529,13 @@ export const BaseHostForm = <
                                             }
                                             max={65535}
                                             min={1}
-                                            placeholder={isAwg ? String(AWG_DEFAULT_PORT) : isQwdtt ? '56000' : '443'}
+                                            placeholder={
+                                                isAwg
+                                                    ? String(AWG_DEFAULT_PORT)
+                                                    : isQwdtt
+                                                      ? '56000'
+                                                      : '443'
+                                            }
                                             required={!removeRequiredFields}
                                             w="30%"
                                         />

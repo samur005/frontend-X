@@ -33,6 +33,7 @@ import {
 } from '@shared/api/awg-contract'
 import { useGenerateAwgObfuscation, useUpsertAwgInstance } from '@shared/api/hooks'
 import { isPrivateOrLocalPeerHost } from '@shared/api/hosts-contract'
+import { useIsMobile } from '@shared/hooks'
 import { AwgIcon } from '@shared/ui/logos'
 import { emojiFlag } from '@shared/utils/misc/resolve-country-code'
 
@@ -87,6 +88,7 @@ function asVersion(value: string | undefined): TAwgVersion {
 export function AwgInstanceModal(props: IProps) {
     const { defaultVersion, instance, node, onClose, onSaved } = props
     const { t } = useTranslation()
+    const isMobile = useIsMobile()
     const { mutateAsync: upsertInstance, isPending: isSaving } = useUpsertAwgInstance()
     const { mutateAsync: generateObfuscation, isPending: isGenerating } =
         useGenerateAwgObfuscation()
@@ -175,6 +177,7 @@ export function AwgInstanceModal(props: IProps) {
     return (
         <Modal
             centered
+            fullScreen={isMobile}
             onClose={onClose}
             opened
             size="xl"
@@ -379,9 +382,11 @@ export function AwgInstanceModal(props: IProps) {
                 {instance && (
                     <>
                         <Divider />
-                        <Group gap="xs" wrap="nowrap">
+                        <Group gap="xs" wrap={isMobile ? 'wrap' : 'nowrap'}>
                             <Text size="sm">{t('awg.page.component.public-key')}</Text>
-                            <Code style={{ overflowWrap: 'anywhere' }}>{instance.publicKey}</Code>
+                            <Code style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                                {instance.publicKey}
+                            </Code>
                             <CopyButton value={instance.publicKey}>
                                 {({ copied, copy }) => (
                                     <Button

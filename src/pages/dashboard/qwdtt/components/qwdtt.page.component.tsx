@@ -9,6 +9,7 @@ import {
     Group,
     MultiSelect,
     NumberInput,
+    SimpleGrid,
     Stack,
     Switch,
     Table,
@@ -39,6 +40,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TbCheck, TbCopy, TbRefresh, TbTrash } from 'react-icons/tb';
 import { QwdttIcon } from '@shared/ui/logos';
+import { useIsMobile } from '@shared/hooks';
 
 function formatBytes(value: number): string {
     if (!value) {
@@ -111,6 +113,7 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
         view,
     } = props;
     const { t } = useTranslation();
+    const isMobile = useIsMobile();
 
     const { mutateAsync: updateQwdtt, isPending: isSaving } = useUpdateQwdtt();
     const { mutateAsync: saveCookies, isPending: isSavingCookies } = useSaveQwdttCookies();
@@ -187,7 +190,7 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                     {t('qwdtt.page.component.sidecar-egress-body')}
                 </Alert>
 
-                <Card padding="lg" radius="md" withBorder>
+                <Card padding={isMobile ? 'md' : 'lg'} radius="md" withBorder>
                     <Stack gap="sm">
                         <Group justify="space-between">
                             <Group gap="xs">
@@ -212,7 +215,7 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                             onChange={(event) => setRemark(event.currentTarget.value)}
                             value={remark}
                         />
-                        <Group grow>
+                        <SimpleGrid cols={{ base: 1, sm: 3 }}>
                             <TextInput
                                 label={t('qwdtt.page.component.listen-address')}
                                 onChange={(event) => setListenAddr(event.currentTarget.value)}
@@ -230,8 +233,8 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                                 onChange={(event) => setDns(event.currentTarget.value)}
                                 value={dns}
                             />
-                        </Group>
-                        <Group grow>
+                        </SimpleGrid>
+                        <SimpleGrid cols={{ base: 1, sm: 2 }}>
                             <TextInput
                                 label={t('qwdtt.page.component.listen-raw')}
                                 onChange={(event) => setListenRaw(event.currentTarget.value)}
@@ -242,8 +245,8 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                                 onChange={(event) => setListenDirect(event.currentTarget.value)}
                                 value={listenDirect}
                             />
-                        </Group>
-                        <Group grow>
+                        </SimpleGrid>
+                        <SimpleGrid cols={{ base: 1, sm: 3 }}>
                             <TextInput
                                 description={t('qwdtt.page.component.subscription-host-description')}
                                 label={t('qwdtt.page.component.subscription-host')}
@@ -263,7 +266,7 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                                 onChange={(value) => setWorkers(Number(value) || 1)}
                                 value={workers}
                             />
-                        </Group>
+                        </SimpleGrid>
                         <Textarea
                             autosize
                             description={t('qwdtt.page.component.vk-hashes-description')}
@@ -286,7 +289,7 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                             onChange={(event) => setRemoteWdttUrl(event.currentTarget.value)}
                             value={remoteWdttUrl}
                         />
-                        <Group grow>
+                        <SimpleGrid cols={{ base: 1, sm: 2 }}>
                             <TextInput
                                 description={
                                     view.config.hasRemoteWdttAuth
@@ -304,7 +307,7 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                                 }
                                 value={remoteWdttCsrfToken}
                             />
-                        </Group>
+                        </SimpleGrid>
                         <Group>
                             <Button loading={isSaving} onClick={() => void handleSave()}>
                                 {t('qwdtt.page.component.save-and-sync')}
@@ -320,7 +323,7 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                     </Stack>
                 </Card>
 
-                <Card padding="lg" radius="md" withBorder>
+                <Card padding={isMobile ? 'md' : 'lg'} radius="md" withBorder>
                     <Stack gap="sm">
                         <Group justify="space-between">
                             <Title order={4}>{t('qwdtt.page.component.status')}</Title>
@@ -328,7 +331,7 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                         </Group>
                         <Text size="sm">
                             {t('qwdtt.page.component.resolved-peer')}:{' '}
-                            <Code>{view.status.resolvedHost || t('qwdtt.page.component.not-set')}</Code>
+                            <Code style={{ overflowWrap: 'anywhere' }}>{view.status.resolvedHost || t('qwdtt.page.component.not-set')}</Code>
                         </Text>
                         <Text size="sm">
                             {t('qwdtt.page.component.status-line', {
@@ -342,7 +345,9 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                             })}
                         </Text>
                         <Text size="sm">{t('qwdtt.page.component.share-link-preview')}</Text>
-                        <Code block>{view.linkPreview || '—'}</Code>
+                        <Code block style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                            {view.linkPreview || '—'}
+                        </Code>
                         <Group>
                             <Button
                                 leftSection={<TbRefresh size={16} />}
@@ -381,7 +386,7 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                                                   ? t('qwdtt.page.component.hash-dead')
                                                   : t('qwdtt.page.component.hash-unknown')}
                                         </Badge>
-                                        <Code>{item.hash}</Code>
+                                        <Code style={{ overflowWrap: 'anywhere', wordBreak: 'break-all' }}>{item.hash}</Code>
                                         {item.error && (
                                             <Text c="red" size="xs">
                                                 {item.error}
@@ -392,46 +397,48 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                             </Stack>
                         )}
                         {(nodeStatus ?? []).length > 0 && (
-                            <Table highlightOnHover withTableBorder>
-                                <Table.Thead>
-                                    <Table.Tr>
-                                        <Table.Th>{t('qwdtt.page.component.node')}</Table.Th>
-                                        <Table.Th>{t('qwdtt.page.component.state')}</Table.Th>
-                                        <Table.Th>{t('qwdtt.page.component.details')}</Table.Th>
-                                    </Table.Tr>
-                                </Table.Thead>
-                                <Table.Tbody>
-                                    {nodeStatus!.map((item) => (
-                                        <Table.Tr key={item.nodeUuid}>
-                                            <Table.Td>{item.nodeName}</Table.Td>
-                                            <Table.Td>
-                                                {item.unreachable
-                                                    ? 'unreachable'
-                                                    : item.running
-                                                      ? 'running'
-                                                      : 'stopped'}
-                                            </Table.Td>
-                                            <Table.Td>
-                                                {item.error ||
-                                                    [
-                                                        item.binaryFound === false
-                                                            ? t('qwdtt.page.component.binary-missing')
-                                                            : null,
-                                                        item.egress,
-                                                        item.pid ? `pid ${item.pid}` : null,
-                                                    ]
-                                                        .filter(Boolean)
-                                                        .join(', ')}
-                                            </Table.Td>
+                            <Table.ScrollContainer minWidth={520} type="native">
+                                <Table highlightOnHover withTableBorder>
+                                    <Table.Thead>
+                                        <Table.Tr>
+                                            <Table.Th>{t('qwdtt.page.component.node')}</Table.Th>
+                                            <Table.Th>{t('qwdtt.page.component.state')}</Table.Th>
+                                            <Table.Th>{t('qwdtt.page.component.details')}</Table.Th>
                                         </Table.Tr>
-                                    ))}
-                                </Table.Tbody>
-                            </Table>
+                                    </Table.Thead>
+                                    <Table.Tbody>
+                                        {nodeStatus!.map((item) => (
+                                            <Table.Tr key={item.nodeUuid}>
+                                                <Table.Td>{item.nodeName}</Table.Td>
+                                                <Table.Td>
+                                                    {item.unreachable
+                                                        ? 'unreachable'
+                                                        : item.running
+                                                          ? 'running'
+                                                          : 'stopped'}
+                                                </Table.Td>
+                                                <Table.Td>
+                                                    {item.error ||
+                                                        [
+                                                            item.binaryFound === false
+                                                                ? t('qwdtt.page.component.binary-missing')
+                                                                : null,
+                                                            item.egress,
+                                                            item.pid ? `pid ${item.pid}` : null,
+                                                        ]
+                                                            .filter(Boolean)
+                                                            .join(', ')}
+                                                </Table.Td>
+                                            </Table.Tr>
+                                        ))}
+                                    </Table.Tbody>
+                                </Table>
+                            </Table.ScrollContainer>
                         )}
                     </Stack>
                 </Card>
 
-                <Card padding="lg" radius="md" withBorder>
+                <Card padding={isMobile ? 'md' : 'lg'} radius="md" withBorder>
                     <Stack gap="sm">
                         <Title order={4}>{t('qwdtt.page.component.vk-cookies')}</Title>
                         <Text c="dimmed" size="sm">
@@ -488,11 +495,12 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                     </Stack>
                 </Card>
 
-                <Card padding="lg" radius="md" withBorder>
+                <Card padding={isMobile ? 'md' : 'lg'} radius="md" withBorder>
                     <Stack gap="sm">
                         <Title order={4}>{t('qwdtt.page.component.user-access')}</Title>
                         <Group align="flex-end">
                             <TextInput
+                                w={{ base: '100%', sm: 'auto' }}
                                 label={t('qwdtt.page.component.username')}
                                 onChange={(event) => setUsername(event.currentTarget.value)}
                                 placeholder={t('qwdtt.page.component.username-placeholder')}
@@ -516,101 +524,103 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                         {usersLoading ? (
                             <Text size="sm">{t('qwdtt.page.component.loading-users')}</Text>
                         ) : (
-                            <Table highlightOnHover withTableBorder>
-                                <Table.Thead>
-                                    <Table.Tr>
-                                        <Table.Th>{t('qwdtt.page.component.user')}</Table.Th>
-                                        <Table.Th>{t('qwdtt.page.component.status')}</Table.Th>
-                                        <Table.Th>{t('qwdtt.page.component.traffic')}</Table.Th>
-                                        <Table.Th>{t('qwdtt.page.component.link')}</Table.Th>
-                                        <Table.Th />
-                                    </Table.Tr>
-                                </Table.Thead>
-                                <Table.Tbody>
-                                    {(users ?? []).map((user) => (
-                                        <Table.Tr key={user.userId}>
-                                            <Table.Td>
-                                                <Text fw={500}>{user.username}</Text>
-                                                <Text c="dimmed" size="xs">
-                                                    {user.shortUuid}
-                                                </Text>
-                                            </Table.Td>
-                                            <Table.Td>
-                                                <Group gap="xs">
-                                                    <Switch
-                                                        checked={user.enabled}
-                                                        onChange={(event) =>
-                                                            void upsertUser({
-                                                                variables: {
-                                                                    userId: user.userId,
-                                                                    enabled:
-                                                                        event.currentTarget.checked,
-                                                                },
-                                                            }).then(() => invalidate())
-                                                        }
-                                                        size="sm"
-                                                    />
-                                                    <Badge variant="light">{user.status}</Badge>
-                                                </Group>
-                                            </Table.Td>
-                                            <Table.Td>
-                                                ↓ {formatBytes(user.reportedDownBytes)} / ↑{' '}
-                                                {formatBytes(user.reportedUpBytes)}
-                                            </Table.Td>
-                                            <Table.Td>
-                                                <CopyButton value={user.link}>
-                                                    {({ copied, copy }) => (
+                            <Table.ScrollContainer minWidth={640} type="native">
+                                <Table highlightOnHover withTableBorder>
+                                    <Table.Thead>
+                                        <Table.Tr>
+                                            <Table.Th>{t('qwdtt.page.component.user')}</Table.Th>
+                                            <Table.Th>{t('qwdtt.page.component.status')}</Table.Th>
+                                            <Table.Th>{t('qwdtt.page.component.traffic')}</Table.Th>
+                                            <Table.Th>{t('qwdtt.page.component.link')}</Table.Th>
+                                            <Table.Th />
+                                        </Table.Tr>
+                                    </Table.Thead>
+                                    <Table.Tbody>
+                                        {(users ?? []).map((user) => (
+                                            <Table.Tr key={user.userId}>
+                                                <Table.Td>
+                                                    <Text fw={500}>{user.username}</Text>
+                                                    <Text c="dimmed" size="xs">
+                                                        {user.shortUuid}
+                                                    </Text>
+                                                </Table.Td>
+                                                <Table.Td>
+                                                    <Group gap="xs">
+                                                        <Switch
+                                                            checked={user.enabled}
+                                                            onChange={(event) =>
+                                                                void upsertUser({
+                                                                    variables: {
+                                                                        userId: user.userId,
+                                                                        enabled:
+                                                                            event.currentTarget.checked,
+                                                                    },
+                                                                }).then(() => invalidate())
+                                                            }
+                                                            size="sm"
+                                                        />
+                                                        <Badge variant="light">{user.status}</Badge>
+                                                    </Group>
+                                                </Table.Td>
+                                                <Table.Td>
+                                                    ↓ {formatBytes(user.reportedDownBytes)} / ↑{' '}
+                                                    {formatBytes(user.reportedUpBytes)}
+                                                </Table.Td>
+                                                <Table.Td>
+                                                    <CopyButton value={user.link}>
+                                                        {({ copied, copy }) => (
+                                                            <ActionIcon
+                                                                aria-label={t('qwdtt.page.component.copy-qwdtt-link')}
+                                                                onClick={copy}
+                                                                variant="subtle"
+                                                            >
+                                                                {copied ? (
+                                                                    <TbCheck size={16} />
+                                                                ) : (
+                                                                    <TbCopy size={16} />
+                                                                )}
+                                                            </ActionIcon>
+                                                        )}
+                                                    </CopyButton>
+                                                </Table.Td>
+                                                <Table.Td>
+                                                    <Group gap="xs" justify="flex-end" wrap="nowrap">
+                                                        <Button
+                                                            loading={isUpdatingUser}
+                                                            onClick={() =>
+                                                                void upsertUser({
+                                                                    variables: {
+                                                                        userId: user.userId,
+                                                                        rotatePassword: true,
+                                                                    },
+                                                                }).then(() => invalidate())
+                                                            }
+                                                            size="xs"
+                                                            variant="light"
+                                                        >
+                                                            {t('qwdtt.page.component.rotate')}
+                                                        </Button>
                                                         <ActionIcon
-                                                            aria-label={t('qwdtt.page.component.copy-qwdtt-link')}
-                                                            onClick={copy}
+                                                            color="red"
+                                                            loading={isDeletingUser}
+                                                            onClick={() =>
+                                                                void deleteUser({
+                                                                    route: {
+                                                                        userId: String(user.userId),
+                                                                    },
+                                                                }).then(() => invalidate())
+                                                            }
                                                             variant="subtle"
                                                         >
-                                                            {copied ? (
-                                                                <TbCheck size={16} />
-                                                            ) : (
-                                                                <TbCopy size={16} />
-                                                            )}
+                                                            <TbTrash size={16} />
                                                         </ActionIcon>
-                                                    )}
-                                                </CopyButton>
-                                            </Table.Td>
-                                            <Table.Td>
-                                                <Group gap="xs" justify="flex-end" wrap="nowrap">
-                                                    <Button
-                                                        loading={isUpdatingUser}
-                                                        onClick={() =>
-                                                            void upsertUser({
-                                                                variables: {
-                                                                    userId: user.userId,
-                                                                    rotatePassword: true,
-                                                                },
-                                                            }).then(() => invalidate())
-                                                        }
-                                                        size="xs"
-                                                        variant="light"
-                                                    >
-                                                        {t('qwdtt.page.component.rotate')}
-                                                    </Button>
-                                                    <ActionIcon
-                                                        color="red"
-                                                        loading={isDeletingUser}
-                                                        onClick={() =>
-                                                            void deleteUser({
-                                                                route: {
-                                                                    userId: String(user.userId),
-                                                                },
-                                                            }).then(() => invalidate())
-                                                        }
-                                                        variant="subtle"
-                                                    >
-                                                        <TbTrash size={16} />
-                                                    </ActionIcon>
-                                                </Group>
-                                            </Table.Td>
-                                        </Table.Tr>
-                                    ))}
-                                </Table.Tbody>
-                            </Table>
+                                                    </Group>
+                                                </Table.Td>
+                                            </Table.Tr>
+                                        ))}
+                                    </Table.Tbody>
+                                </Table>
+                            </Table.ScrollContainer>
                         )}
                     </Stack>
                 </Card>
