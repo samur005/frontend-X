@@ -16,7 +16,8 @@ import {
     CreateHostRequestBodySchema,
     CreateHostResponseSchema,
     UpdateHostRequestBodySchema,
-    UpdateHostResponseSchema
+    UpdateHostResponseSchema,
+    UpdateManyHostsRequestBodySchema
 } from '../../hosts-contract'
 import { createMutationHook } from '../../tsq-helpers'
 
@@ -189,7 +190,7 @@ export const useBulkDisableHosts = createMutationHook({
 
 export const useUpdateManyHosts = createMutationHook({
     endpoint: UpdateManyHostsCommand.TSQ_url,
-    bodySchema: UpdateManyHostsCommand.RequestBodySchema,
+    bodySchema: UpdateManyHostsRequestBodySchema,
     requestMethod: UpdateManyHostsCommand.endpointDetails.REQUEST_METHOD,
     rMutationParams: {
         onSuccess: () => {

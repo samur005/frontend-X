@@ -75,7 +75,8 @@ export const EditHostDrawerContent = (props: IProps) => {
                 alpn: host.alpn ?? undefined,
                 fingerprint: host.fingerprint ?? undefined,
                 isQwdtt: host.isQwdtt,
-                inbound: host.isQwdtt
+                isAwg: host.isAwg,
+                inbound: host.isQwdtt || host.isAwg
                     ? undefined
                     : {
                           configProfileUuid: host.inbound.configProfileUuid ?? '',
@@ -128,7 +129,7 @@ export const EditHostDrawerContent = (props: IProps) => {
         updateHost({
             variables: {
                 ...rest,
-                ...(values.isQwdtt ? {} : { inbound }),
+                ...(values.isQwdtt || values.isAwg ? {} : { inbound }),
                 uuid: host.uuid,
                 xhttpExtraParams: parseJsonField(values.xhttpExtraParams),
                 muxParams: parseJsonField(values.muxParams),

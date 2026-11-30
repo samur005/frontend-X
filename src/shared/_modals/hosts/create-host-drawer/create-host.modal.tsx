@@ -61,6 +61,7 @@ export const CreateHostDrawer = NiceModal.create(() => {
             remark: '',
             address: '',
             isQwdtt: false,
+            isAwg: false,
             inbound: {
                 configProfileUuid: '',
                 configProfileInboundUuid: ''
@@ -89,12 +90,13 @@ export const CreateHostDrawer = NiceModal.create(() => {
     })
 
     const handleSubmit = form.onSubmit(async (values) => {
-        if (values.isQwdtt) {
+        if (values.isQwdtt || values.isAwg) {
             const { inbound: _inbound, ...rest } = values
             createHost({
                 variables: {
                     ...rest,
-                    isQwdtt: true,
+                    isQwdtt: !values.isAwg,
+                    isAwg: Boolean(values.isAwg),
                     address: (values.address ?? '').trim(),
                     sockoptParams: parseJsonField(values.sockoptParams),
                     muxParams: parseJsonField(values.muxParams),

@@ -17,7 +17,6 @@ import {
     TbDeviceAnalytics,
     TbFlame,
     TbFolder,
-    TbHash,
     TbHexagon,
     TbPackage,
     TbRadar2,
@@ -28,7 +27,7 @@ import {
 
 import { ROUTES } from '@shared/constants'
 import { Logo } from '@shared/ui'
-import { MihomoLogo, SingboxLogo, StashLogo, XrayLogo } from '@shared/ui/logos'
+import { AwgIcon, MihomoLogo, SingboxLogo, StashLogo, XrayLogo, QwdttIcon } from '@shared/ui/logos'
 
 import { MenuItem } from './interfaces'
 
@@ -131,8 +130,14 @@ export const useMobileMenuSections = (): MenuItem[] => {
                 {
                     name: t('constants.qwdtt'),
                     href: ROUTES.DASHBOARD.MANAGEMENT.QWDTT,
-                    icon: TbHash,
+                    icon: QwdttIcon,
                     id: 'qwdtt'
+                },
+                {
+                    name: t('constants.awg'),
+                    href: ROUTES.DASHBOARD.MANAGEMENT.AWG,
+                    icon: AwgIcon,
+                    id: 'awg'
                 }
             ]
         },

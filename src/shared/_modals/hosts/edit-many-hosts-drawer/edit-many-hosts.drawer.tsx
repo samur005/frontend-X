@@ -3,7 +3,7 @@ import { Code, Drawer, List, Stack, Text } from '@mantine/core'
 import { useForm, schemaResolver } from '@mantine/form'
 import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
-import { INTERNAL_SQUADS_MODE, UpdateManyHostsCommand } from '@remnawave/backend-contract'
+import { INTERNAL_SQUADS_MODE } from '@remnawave/backend-contract'
 import { useTranslation } from 'react-i18next'
 import { PiListChecks } from 'react-icons/pi'
 
@@ -22,7 +22,11 @@ import {
 import { LoadingScreen } from '@shared/ui'
 import { BaseHostForm } from '@shared/ui/forms/hosts/base-host-form'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
-import { isPrivateOrLocalPeerHost } from '@shared/api/hosts-contract'
+import {
+    isPrivateOrLocalPeerHost,
+    TUpdateManyHostsRequestBody,
+    UpdateManyHostsRequestBodySchema
+} from '@shared/api/hosts-contract'
 import { parseJsonField } from '@shared/utils/misc'
 
 interface IProps {
@@ -46,7 +50,7 @@ export const EditManyHostsDrawer = NiceModal.create((props: IProps) => {
     const { data: hostTags } = useGetHostTags()
     const { data: subscriptionSettings } = useGetSubscriptionSettings()
 
-    const form = useForm<UpdateManyHostsCommand.RequestBody>({
+    const form = useForm<TUpdateManyHostsRequestBody>({
         name: 'edit-many-hosts-form',
         mode: 'uncontrolled',
         validateInputOnBlur: true,
@@ -55,7 +59,7 @@ export const EditManyHostsDrawer = NiceModal.create((props: IProps) => {
                 form.setFieldValue('vlessRouteId', null)
             }
         },
-        validate: schemaResolver(UpdateManyHostsCommand.RequestBodySchema.omit({ uuids: true })),
+        validate: schemaResolver(UpdateManyHostsRequestBodySchema.omit({ uuids: true })),
 
         initialValues: {
             uuids,
@@ -110,7 +114,7 @@ export const EditManyHostsDrawer = NiceModal.create((props: IProps) => {
 
         const dirtyValues = Object.fromEntries(
             Object.entries(values).filter(([key]) => form.isDirty(key))
-        ) as Partial<UpdateManyHostsCommand.RequestBody>
+        ) as Partial<TUpdateManyHostsRequestBody>
 
         if (form.isDirty('xhttpExtraParams')) {
             dirtyValues.xhttpExtraParams = parseJsonField(values.xhttpExtraParams)
@@ -125,16 +129,15 @@ export const EditManyHostsDrawer = NiceModal.create((props: IProps) => {
             dirtyValues.finalMask = parseJsonField(values.finalMask)
         }
 
-        const dirty = dirtyValues as typeof dirtyValues & { isQwdtt?: boolean }
-        const current = values as typeof values & { isQwdtt?: boolean }
-        const nextIsQwdtt = dirty.isQwdtt !== undefined ? Boolean(dirty.isQwdtt) : Boolean(current.isQwdtt)
+        const dirty = dirtyValues as typeof dirtyValues & { isAwg?: boolean; isQwdtt?: boolean }
+        const sidecarKind = dirty.isAwg === true ? 'awg' : dirty.isQwdtt === true ? 'qwdtt' : null
 
-        if (dirty.isQwdtt === true || (dirty.isQwdtt === undefined && nextIsQwdtt)) {
+        if (sidecarKind) {
             const nextNodes = (dirtyValues.nodes ?? values.nodes) as string[] | undefined
             if (!nextNodes || nextNodes.length !== 1) {
                 notifications.show({
                     title: t('common.message.error'),
-                    message: t('qwdtt-host.node-required'),
+                    message: t(`${sidecarKind}-host.node-required`),
                     color: 'red'
                 })
                 return
@@ -143,14 +146,14 @@ export const EditManyHostsDrawer = NiceModal.create((props: IProps) => {
             if (address && isPrivateOrLocalPeerHost(address)) {
                 notifications.show({
                     title: t('common.message.error'),
-                    message: t('qwdtt-host.warning-private-address'),
+                    message: t(`${sidecarKind}-host.warning-private-address`),
                     color: 'red'
                 })
                 return
             }
         }
 
-        if (dirty.isQwdtt === false) {
+        if (!sidecarKind && (dirty.isQwdtt === false || dirty.isAwg === false)) {
             const inbound = (dirtyValues.inbound ?? values.inbound) as
                 | { configProfileInboundUuid?: string; configProfileUuid?: string }
                 | undefined
@@ -204,7 +207,7 @@ export const EditManyHostsDrawer = NiceModal.create((props: IProps) => {
                                 {': '}
                                 <Code>
                                     {formatValue(
-                                        dirtyValues[key as keyof UpdateManyHostsCommand.RequestBody]
+                                        dirtyValues[key as keyof TUpdateManyHostsRequestBody]
                                     )}
                                 </Code>
                             </List.Item>

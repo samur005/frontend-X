@@ -3,18 +3,23 @@ import {
     CreateHostCommand as OfficialCreateHostCommand,
     GetHostCommand as OfficialGetHostCommand,
     GetHostsCommand as OfficialGetHostsCommand,
-    UpdateHostCommand as OfficialUpdateHostCommand
+    UpdateHostCommand as OfficialUpdateHostCommand,
+    UpdateManyHostsCommand as OfficialUpdateManyHostsCommand
 } from '@remnawave/backend-contract'
 import { z } from 'zod'
 
 /**
- * Remnawave-X: a host can be a qWDTT host. It has no Xray inbound, is bound to
- * exactly one node and becomes a separate qwdtt:// entry in the subscription.
- * The official contract would strip `isQwdtt`, so it is extended here.
+ * Remnawave-X: a host can be a qWDTT or an AmneziaWG (AWG) host. Such a host has
+ * no Xray inbound, is bound to exactly one node and becomes a separate
+ * qwdtt:// or vpn:// entry in the subscription. The official contract would
+ * strip `isQwdtt` / `isAwg`, so it is extended here.
  */
 
+export type THostKind = 'awg' | 'qwdtt' | 'xray'
+
 export const HostItemSchema = OfficialGetHostCommand.ResponseSchema.shape.response.extend({
-    isQwdtt: z.boolean().default(false)
+    isQwdtt: z.boolean().default(false),
+    isAwg: z.boolean().default(false)
 })
 
 const withItem = <S extends z.ZodObject<{ response: z.ZodTypeAny }>>(schema: S) =>
@@ -30,13 +35,24 @@ export const GetHostsResponseSchema = OfficialGetHostsCommand.ResponseSchema.ext
 
 export const CreateHostRequestBodySchema = OfficialCreateHostCommand.RequestBodySchema.extend({
     inbound: OfficialCreateHostCommand.RequestBodySchema.shape.inbound.optional(),
-    isQwdtt: z.boolean().optional()
+    isQwdtt: z.boolean().optional(),
+    isAwg: z.boolean().optional()
 }).superRefine((value, ctx) => {
-    if (value.isQwdtt) {
+    if (value.isQwdtt && value.isAwg) {
+        ctx.addIssue({
+            code: 'custom',
+            message: 'Хост может быть либо qWDTT, либо AWG',
+            path: ['isAwg']
+        })
+        return
+    }
+    if (value.isQwdtt || value.isAwg) {
         if (!value.nodes || value.nodes.length !== 1) {
             ctx.addIssue({
                 code: 'custom',
-                message: 'Выберите одну ноду для хоста qWDTT',
+                message: value.isAwg
+                    ? 'Выберите одну ноду для хоста AWG'
+                    : 'Выберите одну ноду для хоста qWDTT',
                 path: ['nodes']
             })
         }
@@ -52,8 +68,24 @@ export const CreateHostRequestBodySchema = OfficialCreateHostCommand.RequestBody
 })
 
 export const UpdateHostRequestBodySchema = OfficialUpdateHostCommand.RequestBodySchema.extend({
-    isQwdtt: z.boolean().optional()
+    isQwdtt: z.boolean().optional(),
+    isAwg: z.boolean().optional()
 })
+
+/** Bulk edit: without these keys zod would strip the host type change. */
+export const UpdateManyHostsRequestBodySchema =
+    OfficialUpdateManyHostsCommand.RequestBodySchema.extend({
+        isQwdtt: z.boolean().optional(),
+        isAwg: z.boolean().optional()
+    })
+
+export type TUpdateManyHostsRequestBody = z.infer<typeof UpdateManyHostsRequestBodySchema>
+
+export function hostKindOf(host: { isAwg?: boolean | null; isQwdtt?: boolean | null }): THostKind {
+    if (host.isAwg) return 'awg'
+    if (host.isQwdtt) return 'qwdtt'
+    return 'xray'
+}
 
 export type THostItem = z.infer<typeof HostItemSchema>
 export type TCreateHostRequestBody = z.infer<typeof CreateHostRequestBodySchema>
@@ -121,6 +153,62 @@ export function resolveQwdttHostPeer(input: {
     const subHost = (input.subHost ?? '').trim()
     if (subHost && !isPrivateOrLocalPeerHost(subHost)) {
         return { peer: withPort(subHost, port), source: 'subHost' }
+    }
+    return null
+}
+
+export type TAwgEndpointSource = 'host' | 'instance' | 'node'
+
+/** Mirrors backend awgHostPort: adds the port unless one is already present. */
+export function awgHostPort(endpoint: string, port: number): string {
+    const trimmed = endpoint.trim()
+    if (!trimmed) return ''
+    if (trimmed.startsWith('[')) {
+        const end = trimmed.indexOf(']')
+        if (end > 0 && /^:\d+$/.test(trimmed.slice(end + 1))) return trimmed
+        return `${trimmed.slice(0, end > 0 ? end + 1 : undefined)}:${port}`
+    }
+    const colons = (trimmed.match(/:/g) ?? []).length
+    if (colons === 1) {
+        const [, maybePort] = trimmed.split(':')
+        if (/^\d+$/.test(maybePort) && Number(maybePort) > 0) return trimmed
+    }
+    if (colons > 1) return `[${trimmed}]:${port}`
+    return `${trimmed}:${port}`
+}
+
+/**
+ * Mirrors backend resolveAwgHostEndpoint: host address → instance endpoint →
+ * public node address. A private or local address is never used.
+ */
+export function resolveAwgHostEndpoint(input: {
+    hostAddress: string | null | undefined
+    hostPort: number | null | undefined
+    instanceEndpoint: string | null | undefined
+    listenPort: number
+    nodeAddress: string | null | undefined
+}): null | { endpoint: string; source: TAwgEndpointSource } {
+    const port = input.hostPort && input.hostPort > 0 ? input.hostPort : input.listenPort
+    const hostAddress = (input.hostAddress ?? '').trim()
+    if (hostAddress) {
+        const endpoint = awgHostPort(hostAddress, port)
+        return endpoint && !isPrivateOrLocalPeerHost(endpoint)
+            ? { endpoint, source: 'host' }
+            : null
+    }
+    const instanceEndpoint = (input.instanceEndpoint ?? '').trim()
+    if (instanceEndpoint) {
+        const endpoint = awgHostPort(instanceEndpoint, input.listenPort)
+        if (endpoint && !isPrivateOrLocalPeerHost(endpoint)) {
+            return { endpoint, source: 'instance' }
+        }
+    }
+    const nodeAddress = (input.nodeAddress ?? '').trim()
+    if (nodeAddress && !isPrivateOrLocalPeerHost(nodeAddress)) {
+        const endpoint = awgHostPort(nodeAddress, input.listenPort)
+        if (endpoint && !isPrivateOrLocalPeerHost(endpoint)) {
+            return { endpoint, source: 'node' }
+        }
     }
     return null
 }

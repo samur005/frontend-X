@@ -35,6 +35,7 @@ import { OPEN_ENTITY } from '@shared/constants'
 import { ConfigProfileCardShared } from '@shared/ui/config-profiles/config-profile-card/config-profile-card.shared'
 import { VirtualizedFlatInboundsListShared } from '@shared/ui/config-profiles/virtualized-flat-inbounds-list/virtualized-flat-inbounds-list.shared'
 import { LoaderModalShared } from '@shared/ui/loader-modal'
+import { AwgIcon, QwdttIcon } from '@shared/ui/logos'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 import { formatInt } from '@shared/utils/misc'
 
@@ -77,6 +78,7 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
         new Set(internalSquad ? internalSquad.inbounds.map((inbound) => inbound.uuid) : [])
     )
     const [includeQwdtt, setIncludeQwdtt] = useState(Boolean(internalSquad?.includeQwdtt))
+    const [includeAwg, setIncludeAwg] = useState(Boolean(internalSquad?.includeAwg))
 
     const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set([]))
     const [activeTab, setActiveTab] = useState<string>('profiles')
@@ -187,6 +189,7 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
         }
         if (internalSquad) {
             setIncludeQwdtt(Boolean(internalSquad.includeQwdtt))
+            setIncludeAwg(Boolean(internalSquad.includeAwg))
         }
     }, [internalSquad])
 
@@ -214,7 +217,8 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
             variables: {
                 uuid: internalSquad.uuid,
                 inbounds: Array.from(selectedInbounds),
-                includeQwdtt
+                includeQwdtt,
+                includeAwg
             }
         })
     }
@@ -324,7 +328,9 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
 
                             <ActionIcon
                                 color="teal"
-                                disabled={selectedInbounds.size === 0 && !includeQwdtt}
+                                disabled={
+                                    selectedInbounds.size === 0 && !includeQwdtt && !includeAwg
+                                }
                                 loading={isUpdatingInternalSquad}
                                 onClick={handleUpdateInternalSquad}
                                 size="xl"
@@ -341,8 +347,24 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
                             description={t(
                                 'internal-squads.drawer.widget.include-qwdtt-description'
                             )}
-                            label={t('internal-squads.drawer.widget.include-qwdtt')}
+                            label={
+                                <Group component="span" gap={6} wrap="nowrap">
+                                    <QwdttIcon size={16} />
+                                    {t('internal-squads.drawer.widget.include-qwdtt')}
+                                </Group>
+                            }
                             onChange={(event) => setIncludeQwdtt(event.currentTarget.checked)}
+                        />
+                        <Checkbox
+                            checked={includeAwg}
+                            description={t('internal-squads.drawer.widget.include-awg-description')}
+                            label={
+                                <Group component="span" gap={6} wrap="nowrap">
+                                    <AwgIcon size={16} />
+                                    {t('internal-squads.drawer.widget.include-awg')}
+                                </Group>
+                            }
+                            onChange={(event) => setIncludeAwg(event.currentTarget.checked)}
                         />
                     </Stack>
                 </Paper>
