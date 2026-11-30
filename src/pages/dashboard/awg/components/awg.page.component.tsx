@@ -6,6 +6,7 @@ import {
     Group,
     NumberInput,
     Select,
+    SimpleGrid,
     Stack,
     Switch,
     Text,
@@ -27,6 +28,7 @@ import {
     useRestartAwg,
     useUpdateAwg
 } from '@shared/api/hooks'
+import { useIsMobile } from '@shared/hooks'
 import { LoadingScreen, Page, PageHeaderShared } from '@shared/ui'
 import { AwgIcon } from '@shared/ui/logos'
 
@@ -98,6 +100,7 @@ interface ISettingsProps {
 function AwgSettingsCard(props: ISettingsProps) {
     const { onInvalidate, view } = props
     const { t } = useTranslation()
+    const isMobile = useIsMobile()
     const { mutateAsync: updateAwg, isPending: isSaving } = useUpdateAwg()
     const { mutateAsync: restartAwg, isPending: isRestarting } = useRestartAwg()
 
@@ -130,7 +133,7 @@ function AwgSettingsCard(props: ISettingsProps) {
     }
 
     return (
-        <Card padding="lg" radius="md" withBorder>
+        <Card padding={isMobile ? 'md' : 'lg'} radius="md" withBorder>
             <Stack gap="sm">
                 <Group justify="space-between">
                     <Group gap="xs">
@@ -143,7 +146,7 @@ function AwgSettingsCard(props: ISettingsProps) {
                         onChange={(event) => setEnabled(event.currentTarget.checked)}
                     />
                 </Group>
-                <Group grow>
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
                     <TextInput
                         label={t('awg.page.component.remark')}
                         onChange={(event) => setRemark(event.currentTarget.value)}
@@ -160,8 +163,8 @@ function AwgSettingsCard(props: ISettingsProps) {
                         onChange={(value) => value && setDefaultVersion(value as TAwgVersion)}
                         value={defaultVersion}
                     />
-                </Group>
-                <Group grow>
+                </SimpleGrid>
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
                     <TextInput
                         label={t('awg.page.component.dns')}
                         onChange={(event) => setDns(event.currentTarget.value)}
@@ -174,8 +177,8 @@ function AwgSettingsCard(props: ISettingsProps) {
                         placeholder="0.0.0.0/0, ::/0"
                         value={allowedIps}
                     />
-                </Group>
-                <Group grow>
+                </SimpleGrid>
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
                     <NumberInput
                         allowDecimal={false}
                         label={t('awg.page.component.keepalive')}
@@ -193,7 +196,7 @@ function AwgSettingsCard(props: ISettingsProps) {
                         onChange={(value) => setMtu(Number(value) || 0)}
                         value={mtu}
                     />
-                </Group>
+                </SimpleGrid>
                 <Group>
                     <Button loading={isSaving} onClick={() => void handleSave()}>
                         {t('awg.page.component.save-and-sync')}

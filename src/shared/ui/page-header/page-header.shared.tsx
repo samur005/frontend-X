@@ -5,6 +5,8 @@ import { motion } from 'motion/react'
 import { forwardRef, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useIsMobile } from '@shared/hooks/use-is-mobile'
+
 import classes from './page-header.module.css'
 
 export interface PageHeaderSharedProps extends Omit<CardProps, 'c' | 'fw' | 'size' | 'tt'> {
@@ -32,6 +34,7 @@ export const PageHeaderShared = forwardRef<HTMLDivElement, PageHeaderSharedProps
     ) => {
         const { copy } = useClipboard()
         const { t } = useTranslation()
+        const isMobile = useIsMobile()
 
         const handleCopy = () => {
             if (description) {
@@ -127,7 +130,7 @@ export const PageHeaderShared = forwardRef<HTMLDivElement, PageHeaderSharedProps
                                 <Group
                                     gap="sm"
                                     justify="flex-end"
-                                    wrap={wrapActions ? 'wrap' : 'nowrap'}
+                                    wrap={wrapActions || isMobile ? 'wrap' : 'nowrap'}
                                 >
                                     {actions}
                                 </Group>

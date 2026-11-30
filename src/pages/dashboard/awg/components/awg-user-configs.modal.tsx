@@ -20,6 +20,7 @@ import { renderSVG } from 'uqr'
 
 import { TAwgClientConfig, TAwgUserAccess } from '@shared/api/awg-contract'
 import { useGetAwgUserLink } from '@shared/api/hooks'
+import { useIsMobile } from '@shared/hooks'
 import { AwgIcon } from '@shared/ui/logos'
 
 import { downloadTextFile } from './awg-utils'
@@ -33,6 +34,7 @@ interface IProps {
 export function AwgUserConfigsModal(props: IProps) {
     const { onClose, user } = props
     const { t } = useTranslation()
+    const isMobile = useIsMobile()
     const { data, error, isLoading } = useGetAwgUserLink({
         route: { userId: String(user.userId) }
     })
@@ -40,6 +42,7 @@ export function AwgUserConfigsModal(props: IProps) {
     return (
         <Modal
             centered
+            fullScreen={isMobile}
             onClose={onClose}
             opened
             size="lg"
@@ -92,9 +95,16 @@ function AwgConfigItem(props: { config: TAwgClientConfig }) {
         <Card padding="sm" radius="md" withBorder>
             <Stack gap="xs">
                 <Group justify="space-between" wrap="nowrap">
-                    <Stack gap={0}>
-                        <Text fw={600}>{config.remark}</Text>
-                        <Text c="dimmed" ff="monospace" size="xs">
+                    <Stack gap={0} miw={0}>
+                        <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
+                            {config.remark}
+                        </Text>
+                        <Text
+                            c="dimmed"
+                            ff="monospace"
+                            size="xs"
+                            style={{ overflowWrap: 'anywhere' }}
+                        >
                             {config.endpoint}
                         </Text>
                     </Stack>

@@ -18,6 +18,7 @@ import { TbEdit, TbPlus, TbServer, TbTrash } from 'react-icons/tb'
 
 import { TAwgInstance, TAwgNodeStatus, TAwgView } from '@shared/api/awg-contract'
 import { useDeleteAwgInstance } from '@shared/api/hooks'
+import { useIsMobile } from '@shared/hooks'
 import { emojiFlag } from '@shared/utils/misc/resolve-country-code'
 
 import { AwgInstanceModal } from './awg-instance.modal'
@@ -34,6 +35,7 @@ type TEditing = { instance: null | TAwgInstance; nodeUuid: string } | null
 export function AwgInstancesCard(props: IProps) {
     const { nodes, nodeStatus, onInvalidate, view } = props
     const { t } = useTranslation()
+    const isMobile = useIsMobile()
     const { mutateAsync: deleteInstance, isPending: isDeleting } = useDeleteAwgInstance()
     const [editing, setEditing] = useState<TEditing>(null)
 
@@ -41,7 +43,7 @@ export function AwgInstancesCard(props: IProps) {
     const statusByNode = new Map(nodeStatus.map((item) => [item.nodeUuid, item]))
 
     return (
-        <Card padding="lg" radius="md" withBorder>
+        <Card padding={isMobile ? 'md' : 'lg'} radius="md" withBorder>
             <Stack gap="sm">
                 <Group gap="xs">
                     <TbServer size={20} />
@@ -50,158 +52,175 @@ export function AwgInstancesCard(props: IProps) {
                 <Text c="dimmed" size="sm">
                     {t('awg.page.component.servers-description')}
                 </Text>
-                <Table highlightOnHover withTableBorder>
-                    <Table.Thead>
-                        <Table.Tr>
-                            <Table.Th>{t('awg.page.component.node')}</Table.Th>
-                            <Table.Th>{t('awg.page.component.server')}</Table.Th>
-                            <Table.Th>{t('awg.page.component.state')}</Table.Th>
-                            <Table.Th />
-                        </Table.Tr>
-                    </Table.Thead>
-                    <Table.Tbody>
-                        {nodes.map((node) => {
-                            const instance = instanceByNode.get(node.uuid) ?? null
-                            const status = statusByNode.get(node.uuid)
-                            return (
-                                <Table.Tr key={node.uuid}>
-                                    <Table.Td>
-                                        <Text fw={500}>
-                                            {emojiFlag(node.countryCode)} {node.name}
-                                        </Text>
-                                        <Text c="dimmed" size="xs">
-                                            {node.address}
-                                        </Text>
-                                    </Table.Td>
-                                    <Table.Td>
-                                        {instance ? (
-                                            <Stack gap={2}>
-                                                <Text ff="monospace" size="sm">
-                                                    :{instance.listenPort}/udp · {instance.subnet}
-                                                </Text>
-                                                <Group gap={4}>
-                                                    <Badge size="xs" variant="light">
-                                                        v{instance.version}
-                                                    </Badge>
-                                                    <Badge color="gray" size="xs" variant="light">
-                                                        {t('awg.page.component.peers-count', {
-                                                            count: instance.peers
-                                                        })}
-                                                    </Badge>
-                                                    {instance.endpoint && (
+                <Table.ScrollContainer minWidth={640} type="native">
+                    <Table highlightOnHover withTableBorder>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>{t('awg.page.component.node')}</Table.Th>
+                                <Table.Th>{t('awg.page.component.server')}</Table.Th>
+                                <Table.Th>{t('awg.page.component.state')}</Table.Th>
+                                <Table.Th />
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {nodes.map((node) => {
+                                const instance = instanceByNode.get(node.uuid) ?? null
+                                const status = statusByNode.get(node.uuid)
+                                return (
+                                    <Table.Tr key={node.uuid}>
+                                        <Table.Td>
+                                            <Text fw={500}>
+                                                {emojiFlag(node.countryCode)} {node.name}
+                                            </Text>
+                                            <Text c="dimmed" size="xs">
+                                                {node.address}
+                                            </Text>
+                                        </Table.Td>
+                                        <Table.Td>
+                                            {instance ? (
+                                                <Stack gap={2}>
+                                                    <Text ff="monospace" size="sm">
+                                                        :{instance.listenPort}/udp ·{' '}
+                                                        {instance.subnet}
+                                                    </Text>
+                                                    <Group gap={4}>
+                                                        <Badge size="xs" variant="light">
+                                                            v{instance.version}
+                                                        </Badge>
                                                         <Badge
                                                             color="gray"
                                                             size="xs"
-                                                            variant="outline"
+                                                            variant="light"
                                                         >
-                                                            {instance.endpoint}
+                                                            {t('awg.page.component.peers-count', {
+                                                                count: instance.peers
+                                                            })}
                                                         </Badge>
-                                                    )}
-                                                </Group>
-                                            </Stack>
-                                        ) : (
-                                            <Text c="dimmed" size="sm">
-                                                {t('awg.page.component.no-server')}
-                                            </Text>
-                                        )}
-                                    </Table.Td>
-                                    <Table.Td>
-                                        <AwgNodeState hasInstance={!!instance} status={status} />
-                                    </Table.Td>
-                                    <Table.Td>
-                                        <Group gap="xs" justify="flex-end" wrap="nowrap">
-                                            {instance ? (
-                                                <>
-                                                    <Tooltip
-                                                        label={t('awg.page.component.edit-server')}
-                                                    >
-                                                        <ActionIcon
-                                                            aria-label={t(
+                                                        {instance.endpoint && (
+                                                            <Badge
+                                                                color="gray"
+                                                                size="xs"
+                                                                variant="outline"
+                                                            >
+                                                                {instance.endpoint}
+                                                            </Badge>
+                                                        )}
+                                                    </Group>
+                                                </Stack>
+                                            ) : (
+                                                <Text c="dimmed" size="sm">
+                                                    {t('awg.page.component.no-server')}
+                                                </Text>
+                                            )}
+                                        </Table.Td>
+                                        <Table.Td>
+                                            <AwgNodeState
+                                                hasInstance={!!instance}
+                                                status={status}
+                                            />
+                                        </Table.Td>
+                                        <Table.Td>
+                                            <Group gap="xs" justify="flex-end" wrap="nowrap">
+                                                {instance ? (
+                                                    <>
+                                                        <Tooltip
+                                                            label={t(
                                                                 'awg.page.component.edit-server'
                                                             )}
-                                                            onClick={() =>
-                                                                setEditing({
-                                                                    instance,
-                                                                    nodeUuid: node.uuid
-                                                                })
-                                                            }
-                                                            variant="subtle"
                                                         >
-                                                            <TbEdit size={16} />
-                                                        </ActionIcon>
-                                                    </Tooltip>
-                                                    <Tooltip
-                                                        label={t(
-                                                            'awg.page.component.remove-server'
-                                                        )}
-                                                    >
-                                                        <ActionIcon
-                                                            aria-label={t(
+                                                            <ActionIcon
+                                                                aria-label={t(
+                                                                    'awg.page.component.edit-server'
+                                                                )}
+                                                                onClick={() =>
+                                                                    setEditing({
+                                                                        instance,
+                                                                        nodeUuid: node.uuid
+                                                                    })
+                                                                }
+                                                                variant="subtle"
+                                                            >
+                                                                <TbEdit size={16} />
+                                                            </ActionIcon>
+                                                        </Tooltip>
+                                                        <Tooltip
+                                                            label={t(
                                                                 'awg.page.component.remove-server'
                                                             )}
-                                                            color="red"
-                                                            loading={isDeleting}
-                                                            onClick={() =>
-                                                                modals.openConfirmModal({
-                                                                    title: t(
-                                                                        'awg.page.component.remove-server'
-                                                                    ),
-                                                                    centered: true,
-                                                                    children: (
-                                                                        <Text size="sm">
-                                                                            {t(
-                                                                                'awg.page.component.remove-server-confirm',
-                                                                                { node: node.name }
-                                                                            )}
-                                                                        </Text>
-                                                                    ),
-                                                                    labels: {
-                                                                        confirm: t(
+                                                        >
+                                                            <ActionIcon
+                                                                aria-label={t(
+                                                                    'awg.page.component.remove-server'
+                                                                )}
+                                                                color="red"
+                                                                loading={isDeleting}
+                                                                onClick={() =>
+                                                                    modals.openConfirmModal({
+                                                                        title: t(
                                                                             'awg.page.component.remove-server'
                                                                         ),
-                                                                        cancel: t(
-                                                                            'common.action.cancel'
-                                                                        )
-                                                                    },
-                                                                    confirmProps: { color: 'red' },
-                                                                    onConfirm: () =>
-                                                                        void deleteInstance({
-                                                                            route: {
-                                                                                nodeUuid: node.uuid
-                                                                            }
-                                                                        }).then(() =>
-                                                                            onInvalidate()
-                                                                        )
-                                                                })
-                                                            }
-                                                            variant="subtle"
-                                                        >
-                                                            <TbTrash size={16} />
-                                                        </ActionIcon>
-                                                    </Tooltip>
-                                                </>
-                                            ) : (
-                                                <Button
-                                                    leftSection={<TbPlus size={14} />}
-                                                    onClick={() =>
-                                                        setEditing({
-                                                            instance: null,
-                                                            nodeUuid: node.uuid
-                                                        })
-                                                    }
-                                                    size="xs"
-                                                    variant="light"
-                                                >
-                                                    {t('awg.page.component.add-server')}
-                                                </Button>
-                                            )}
-                                        </Group>
-                                    </Table.Td>
-                                </Table.Tr>
-                            )
-                        })}
-                    </Table.Tbody>
-                </Table>
+                                                                        centered: true,
+                                                                        children: (
+                                                                            <Text size="sm">
+                                                                                {t(
+                                                                                    'awg.page.component.remove-server-confirm',
+                                                                                    {
+                                                                                        node: node.name
+                                                                                    }
+                                                                                )}
+                                                                            </Text>
+                                                                        ),
+                                                                        labels: {
+                                                                            confirm: t(
+                                                                                'awg.page.component.remove-server'
+                                                                            ),
+                                                                            cancel: t(
+                                                                                'common.action.cancel'
+                                                                            )
+                                                                        },
+                                                                        confirmProps: {
+                                                                            color: 'red'
+                                                                        },
+                                                                        onConfirm: () =>
+                                                                            void deleteInstance({
+                                                                                route: {
+                                                                                    nodeUuid:
+                                                                                        node.uuid
+                                                                                }
+                                                                            }).then(() =>
+                                                                                onInvalidate()
+                                                                            )
+                                                                    })
+                                                                }
+                                                                variant="subtle"
+                                                            >
+                                                                <TbTrash size={16} />
+                                                            </ActionIcon>
+                                                        </Tooltip>
+                                                    </>
+                                                ) : (
+                                                    <Button
+                                                        leftSection={<TbPlus size={14} />}
+                                                        onClick={() =>
+                                                            setEditing({
+                                                                instance: null,
+                                                                nodeUuid: node.uuid
+                                                            })
+                                                        }
+                                                        size="xs"
+                                                        variant="light"
+                                                    >
+                                                        {t('awg.page.component.add-server')}
+                                                    </Button>
+                                                )}
+                                            </Group>
+                                        </Table.Td>
+                                    </Table.Tr>
+                                )
+                            })}
+                        </Table.Tbody>
+                    </Table>
+                </Table.ScrollContainer>
             </Stack>
             {editing && (
                 <AwgInstanceModal
