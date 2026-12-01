@@ -29,13 +29,19 @@ import {
 import { TbJson } from 'react-icons/tb'
 
 import { useNiceMantineModal } from '@shared/_modals/use-nice-modal'
-import { useGetConnectionKeysByUserId, useGetRawSubscription } from '@shared/api/hooks'
+import {
+    useGetAwgUserLink,
+    useGetConnectionKeysByUserId,
+    useGetRawSubscription
+} from '@shared/api/hooks'
 import { EmptyPageLayout } from '@shared/ui/layouts/empty-page'
 import { LoaderModalShared } from '@shared/ui/loader-modal'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 import { QrCodeBuilder } from '@shared/ui/qr-code-builder'
 import { SectionCardRoot } from '@shared/ui/section-card/section-card.root'
 import { SectionCardSection } from '@shared/ui/section-card/section-card.section'
+
+import { ConnectionKeysAwgSection } from './connection-keys-awg.section'
 
 interface IProps {
     userId: number
@@ -61,6 +67,15 @@ export const ConnectionKeysDrawer = NiceModal.create((props: IProps) => {
     const { data: rawSubscription, isLoading: isRawSubscriptionLoading } = useGetRawSubscription({
         route: { shortUuid }
     })
+
+    const {
+        data: awgLink,
+        error: awgError,
+        isLoading: isAwgLoading
+    } = useGetAwgUserLink({
+        route: { userId: String(userId) }
+    })
+    const awgConfigs = awgLink?.configs ?? []
 
     const renderQrCode = (link: string, remark: string) => {
         modals.open({
@@ -134,35 +149,44 @@ export const ConnectionKeysDrawer = NiceModal.create((props: IProps) => {
     }
 
     const renderLinks = () => {
-        const hasNoKeys =
+        const hasNoXrayKeys =
             !connectionKeys?.enabledKeys.length &&
             !connectionKeys?.disabledKeys.length &&
             !connectionKeys?.hiddenKeys.length
-
-        if (hasNoKeys) {
-            return <EmptyPageLayout icon={<PiEmptyDuotone size="3rem" />} />
-        }
+        const hasNoKeys = hasNoXrayKeys && !isAwgLoading && awgConfigs.length === 0 && !awgError
 
         return (
             <Stack gap="md">
-                {renderSection(
-                    connectionKeys?.enabledKeys ?? [],
-                    'Active',
-                    <PiWifiHighDuotone />,
-                    'teal'
-                )}
-
-                {renderSection(
-                    connectionKeys?.hiddenKeys ?? [],
-                    'Hidden',
-                    <PiEyeSlashDuotone />,
-                    'gray'
-                )}
-                {renderSection(
-                    connectionKeys?.disabledKeys ?? [],
-                    'Disabled',
-                    <PiProhibitDuotone />,
-                    'orange'
+                <ConnectionKeysAwgSection
+                    configs={awgConfigs}
+                    error={Boolean(awgError)}
+                    isLoading={isAwgLoading}
+                />
+                {hasNoXrayKeys ? (
+                    hasNoKeys && connectionKeys ? (
+                        <EmptyPageLayout icon={<PiEmptyDuotone size="3rem" />} />
+                    ) : null
+                ) : (
+                    <>
+                        {renderSection(
+                            connectionKeys?.enabledKeys ?? [],
+                            'Active',
+                            <PiWifiHighDuotone />,
+                            'teal'
+                        )}
+                        {renderSection(
+                            connectionKeys?.hiddenKeys ?? [],
+                            'Hidden',
+                            <PiEyeSlashDuotone />,
+                            'gray'
+                        )}
+                        {renderSection(
+                            connectionKeys?.disabledKeys ?? [],
+                            'Disabled',
+                            <PiProhibitDuotone />,
+                            'orange'
+                        )}
+                    </>
                 )}
             </Stack>
         )
@@ -211,7 +235,7 @@ export const ConnectionKeysDrawer = NiceModal.create((props: IProps) => {
             {...modalProps}
             padding="lg"
             position="right"
-            size="md"
+            size="lg"
             title={
                 <BaseOverlayHeader
                     iconColor="teal"
