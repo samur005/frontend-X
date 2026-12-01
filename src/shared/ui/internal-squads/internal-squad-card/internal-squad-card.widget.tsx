@@ -5,7 +5,7 @@ import { PiTag, PiUsers } from 'react-icons/pi'
 import { TbCirclesRelation } from 'react-icons/tb'
 
 import { showModal } from '@shared/_modals/show-modal'
-import { AwgIcon, QwdttIcon } from '@shared/ui/logos'
+import { AwgIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
 import { formatInt } from '@shared/utils/misc'
 
 import classes from './Checkbox.module.css'
@@ -72,6 +72,16 @@ export const InternalSquadCardShared = memo((props: IProps) => {
                             variant="light"
                         >
                             {t('constants.awg-short')}
+                        </Badge>
+                    ) : null}
+                    {internalSquad.includeOlcrtc ? (
+                        <Badge
+                            color="grape"
+                            leftSection={<OlcrtcIcon size={14} />}
+                            size="md"
+                            variant="light"
+                        >
+                            {t('constants.olcrtc')}
                         </Badge>
                     ) : null}
                 </Group>

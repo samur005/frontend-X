@@ -1,14 +1,14 @@
 import { Stack, TextInput, Group, Button, Checkbox } from '@mantine/core'
-import { useState } from 'react'
 import { useField } from '@mantine/form'
 import { CreateInternalSquadCommand } from '@remnawave/backend-contract'
 import { t } from 'i18next'
+import { useState } from 'react'
 
 import { showModal } from '@shared/_modals/show-modal'
 import { queryClient } from '@shared/api'
 import { useCreateInternalSquad } from '@shared/api/hooks/internal-squads/internal-squads.mutation.hooks'
 import { QueryKeys } from '@shared/api/hooks/keys-factory'
-import { AwgIcon, QwdttIcon } from '@shared/ui/logos'
+import { AwgIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
 
 interface IProps {
     onClose: () => void
@@ -25,6 +25,7 @@ export const CreateInternalSquadContent = (props: IProps) => {
 
     const [includeQwdtt, setIncludeQwdtt] = useState(false)
     const [includeAwg, setIncludeAwg] = useState(false)
+    const [includeOlcrtc, setIncludeOlcrtc] = useState(false)
 
     const nameField = useField<CreateInternalSquadCommand.RequestBody['name']>({
         initialValue: '',
@@ -63,7 +64,8 @@ export const CreateInternalSquadContent = (props: IProps) => {
                         name: nameField.getValue(),
                         inbounds: [],
                         includeQwdtt,
-                        includeAwg
+                        includeAwg,
+                        includeOlcrtc
                     }
                 })
             }}
@@ -97,6 +99,17 @@ export const CreateInternalSquadContent = (props: IProps) => {
                         </Group>
                     }
                     onChange={(event) => setIncludeAwg(event.currentTarget.checked)}
+                />
+                <Checkbox
+                    checked={includeOlcrtc}
+                    description={t('internal-squads.drawer.widget.include-olcrtc-description')}
+                    label={
+                        <Group component="span" gap={6} wrap="nowrap">
+                            <OlcrtcIcon size={16} />
+                            {t('internal-squads.drawer.widget.include-olcrtc')}
+                        </Group>
+                    }
+                    onChange={(event) => setIncludeOlcrtc(event.currentTarget.checked)}
                 />
                 <Group justify="flex-end">
                     <Button color="gray" onClick={onClose} variant="soft">

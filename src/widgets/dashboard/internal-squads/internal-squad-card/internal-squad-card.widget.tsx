@@ -14,7 +14,7 @@ import {
 import { showModal } from '@shared/_modals/show-modal'
 import { WithDndSortable } from '@shared/hocs/with-dnd-sortable'
 import { EntityCardShared } from '@shared/ui/entity-card'
-import { AwgIcon, QwdttIcon } from '@shared/ui/logos'
+import { AwgIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
 import { formatInt } from '@shared/utils/misc'
 
 interface IProps {
@@ -24,6 +24,7 @@ interface IProps {
     handleRemoveFromUsers: (internalSquadUuid: string, internalSquadName: string) => void
     internalSquad: GetInternalSquadsCommand.Response['response']['internalSquads'][number] & {
         includeAwg?: boolean
+        includeOlcrtc?: boolean
         includeQwdtt?: boolean
     }
     isDragOverlay?: boolean
@@ -93,7 +94,9 @@ export function InternalSquadCardWidget(props: IProps) {
                                     </Badge>
                                 </Tooltip>
                                 {internalSquad.includeQwdtt ? (
-                                    <Tooltip label={t('internal-squads.drawer.widget.include-qwdtt')}>
+                                    <Tooltip
+                                        label={t('internal-squads.drawer.widget.include-qwdtt')}
+                                    >
                                         <Badge
                                             color="violet"
                                             leftSection={<QwdttIcon size={16} />}
@@ -113,6 +116,20 @@ export function InternalSquadCardWidget(props: IProps) {
                                             variant="soft"
                                         >
                                             {t('constants.awg-short')}
+                                        </Badge>
+                                    </Tooltip>
+                                ) : null}
+                                {internalSquad.includeOlcrtc ? (
+                                    <Tooltip
+                                        label={t('internal-squads.drawer.widget.include-olcrtc')}
+                                    >
+                                        <Badge
+                                            color="grape"
+                                            leftSection={<OlcrtcIcon size={16} />}
+                                            size="lg"
+                                            variant="soft"
+                                        >
+                                            {t('constants.olcrtc')}
                                         </Badge>
                                     </Tooltip>
                                 ) : null}
