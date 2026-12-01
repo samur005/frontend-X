@@ -24,8 +24,9 @@ import { HiQuestionMarkCircle } from 'react-icons/hi'
 import { PiFloppyDiskDuotone } from 'react-icons/pi'
 
 import { AWG_DEFAULT_PORT } from '@shared/api/awg-contract'
+import { useIsMobile } from '@shared/hooks'
 import { DrawerFooter } from '@shared/ui/drawer-footer'
-import { AwgIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
+import { AwgIcon, OlcrtcIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
 import { TemplateInfoPopoverShared } from '@shared/ui/popovers'
 import { PopoverWithInfoShared } from '@shared/ui/popovers/popover-with-info'
 import { SectionCard } from '@shared/ui/section-card'
@@ -34,6 +35,7 @@ import { AwgHostSection } from './awg/awg-host-section'
 import { HostVisibility } from './host-visibility'
 import { IProps } from './interfaces'
 import { getHostJsonFields } from './json-fields'
+import { OlcrtcHostSection } from './olcrtc/olcrtc-host-section'
 import {
     HostFormDataProvider,
     HostOptionsProvider,
@@ -69,6 +71,8 @@ const AWG_HIDDEN_HOST_OPTIONS = [
     'mihomoIpVersion'
 ]
 const QWDTT_HIDDEN_HOST_OPTIONS = ['nodes']
+/** olcRTC hosts only carry a name and squads: the client joins the call room. */
+const OLCRTC_HIDDEN_HOST_OPTIONS = AWG_HIDDEN_HOST_OPTIONS
 const NO_HIDDEN_HOST_OPTIONS: string[] = []
 
 function HostTypeLabel(props: { children: React.ReactNode; icon: React.ReactNode }) {
@@ -106,6 +110,7 @@ export const BaseHostForm = <
     } = props
 
     const { i18n, t } = useTranslation()
+    const isMobile = useIsMobile()
     const [internalSquadsMode, setInternalSquadsMode] = useState(
         () => form.getValues().internalSquads?.mode
     )
@@ -136,8 +141,9 @@ export const BaseHostForm = <
     }
     const [isQwdtt, setIsQwdtt] = useState(() => Boolean(anyForm.getValues().isQwdtt))
     const [isAwg, setIsAwg] = useState(() => Boolean(anyForm.getValues().isAwg))
-    const isSidecar = isQwdtt || isAwg
-    const hostKind = isAwg ? 'awg' : isQwdtt ? 'qwdtt' : 'xray'
+    const [isOlcrtc, setIsOlcrtc] = useState(() => Boolean(anyForm.getValues().isOlcrtc))
+    const isSidecar = isQwdtt || isAwg || isOlcrtc
+    const hostKind = isOlcrtc ? 'olcrtc' : isAwg ? 'awg' : isQwdtt ? 'qwdtt' : 'xray'
     const [qwdttNode, setQwdttNode] = useState<null | string>(() => {
         const current = anyForm.getValues().nodes as string[] | undefined
         return current && current.length > 0 ? current[0] : null
@@ -150,6 +156,7 @@ export const BaseHostForm = <
     )
     form.watch('isQwdtt' as never, ({ value }: { value: unknown }) => setIsQwdtt(Boolean(value)))
     form.watch('isAwg' as never, ({ value }: { value: unknown }) => setIsAwg(Boolean(value)))
+    form.watch('isOlcrtc' as never, ({ value }: { value: unknown }) => setIsOlcrtc(Boolean(value)))
     form.watch('address' as never, ({ value }: { value: unknown }) =>
         setQwdttAddress(value as string | undefined)
     )
@@ -169,32 +176,38 @@ export const BaseHostForm = <
 
     const switchHostType = (value: string) => {
         const values = anyForm.getValues()
-        if (value === 'qwdtt' || value === 'awg') {
-            const wasSidecar = Boolean(values.isQwdtt) || Boolean(values.isAwg)
+        if (value === 'qwdtt' || value === 'awg' || value === 'olcrtc') {
+            const wasSidecar =
+                Boolean(values.isQwdtt) || Boolean(values.isAwg) || Boolean(values.isOlcrtc)
             anyForm.setFieldValue('isQwdtt', value === 'qwdtt')
             anyForm.setFieldValue('isAwg', value === 'awg')
+            anyForm.setFieldValue('isOlcrtc', value === 'olcrtc')
             anyForm.setFieldValue('inbound', undefined)
             const currentNodes = (values.nodes as string[] | undefined) ?? []
             anyForm.setFieldValue('nodes', currentNodes.slice(0, 1))
             // Default sidecar port, unless the admin already set one for this type.
-            const defaultPort = value === 'awg' ? AWG_DEFAULT_PORT : 56000
+            // olcRTC does not use the host port (clients join the call room).
+            const defaultPort =
+                value === 'awg' ? AWG_DEFAULT_PORT : value === 'olcrtc' ? 443 : 56000
             if (
                 !values.port ||
                 !wasSidecar ||
                 values.port === 56000 ||
-                values.port === AWG_DEFAULT_PORT
+                values.port === AWG_DEFAULT_PORT ||
+                value === 'olcrtc'
             ) {
                 anyForm.setFieldValue('port', defaultPort)
             }
         } else {
             anyForm.setFieldValue('isQwdtt', false)
             anyForm.setFieldValue('isAwg', false)
+            anyForm.setFieldValue('isOlcrtc', false)
             anyForm.setFieldValue('inbound', {
                 configProfileUuid: '',
                 configProfileInboundUuid: ''
             })
         }
-        markDirty('isQwdtt', 'isAwg', 'inbound', 'nodes', 'port')
+        markDirty('isQwdtt', 'isAwg', 'isOlcrtc', 'inbound', 'nodes', 'port')
     }
 
     const selectQwdttNode = (nodeUuid: null | string) => {
@@ -249,6 +262,7 @@ export const BaseHostForm = <
         form.setValues({
             isQwdtt: false,
             isAwg: false,
+            isOlcrtc: false,
             inbound: {
                 configProfileInboundUuid: inbound,
                 configProfileUuid
@@ -366,11 +380,13 @@ export const BaseHostForm = <
                 <HostOptionsProvider
                     form={form}
                     hideFields={
-                        isAwg
-                            ? AWG_HIDDEN_HOST_OPTIONS
-                            : isQwdtt
-                              ? QWDTT_HIDDEN_HOST_OPTIONS
-                              : NO_HIDDEN_HOST_OPTIONS
+                        isOlcrtc
+                            ? OLCRTC_HIDDEN_HOST_OPTIONS
+                            : isAwg
+                              ? AWG_HIDDEN_HOST_OPTIONS
+                              : isQwdtt
+                                ? QWDTT_HIDDEN_HOST_OPTIONS
+                                : NO_HIDDEN_HOST_OPTIONS
                     }
                     isBulkEdit={isBulkEdit}
                 >
@@ -414,10 +430,19 @@ export const BaseHostForm = <
                                                     </HostTypeLabel>
                                                 ),
                                                 value: 'awg'
+                                            },
+                                            {
+                                                label: (
+                                                    <HostTypeLabel icon={<OlcrtcIcon size={14} />}>
+                                                        {t('olcrtc-host.type-olcrtc')}
+                                                    </HostTypeLabel>
+                                                ),
+                                                value: 'olcrtc'
                                             }
                                         ]}
                                         fullWidth
                                         onChange={switchHostType}
+                                        orientation={isMobile ? 'vertical' : 'horizontal'}
                                         value={hostKind}
                                     />
 
@@ -443,6 +468,15 @@ export const BaseHostForm = <
                                         />
                                     )}
 
+                                    {isOlcrtc && (
+                                        <OlcrtcHostSection
+                                            error={form.errors.nodes ?? null}
+                                            nodes={nodes}
+                                            onNodeChange={selectQwdttNode}
+                                            selectedNodeUuid={qwdttNode}
+                                        />
+                                    )}
+
                                     <Stack gap="xs" display={isSidecar ? 'none' : undefined}>
                                         <HostSelectInboundFeature
                                             activeConfigProfileInbound={
@@ -464,6 +498,7 @@ export const BaseHostForm = <
                                     </Stack>
 
                                     <Group
+                                        display={isOlcrtc ? 'none' : undefined}
                                         gap="xs"
                                         grow
                                         justify="space-between"

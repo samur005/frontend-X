@@ -26,6 +26,7 @@ export const ROUTES = {
             REMNAWAVE_SETTINGS: '/dashboard/management/settings',
             QWDTT: '/dashboard/management/qwdtt',
             AWG: '/dashboard/management/awg',
+            OLCRTC: '/dashboard/management/olcrtc',
             NODE_PLUGINS: {
                 ROOT: '/dashboard/management/plugins',
                 NODE_PLUGIN_BY_UUID: '/dashboard/management/plugins/:uuid'

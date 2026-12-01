@@ -9,17 +9,18 @@ import {
 import { z } from 'zod'
 
 /**
- * Remnawave-X: a host can be a qWDTT or an AmneziaWG (AWG) host. Such a host has
- * no Xray inbound, is bound to exactly one node and becomes a separate
- * qwdtt:// or vpn:// entry in the subscription. The official contract would
- * strip `isQwdtt` / `isAwg`, so it is extended here.
+ * Remnawave-X: a host can be a qWDTT, an AmneziaWG (AWG) or an olcRTC host.
+ * Such a host has no Xray inbound, is bound to exactly one node and becomes a
+ * separate qwdtt://, vpn:// or olcrtc:// entry in the subscription. The official
+ * contract would strip `isQwdtt` / `isAwg` / `isOlcrtc`, so it is extended here.
  */
 
-export type THostKind = 'awg' | 'qwdtt' | 'xray'
+export type THostKind = 'awg' | 'olcrtc' | 'qwdtt' | 'xray'
 
 export const HostItemSchema = OfficialGetHostCommand.ResponseSchema.shape.response.extend({
     isQwdtt: z.boolean().default(false),
-    isAwg: z.boolean().default(false)
+    isAwg: z.boolean().default(false),
+    isOlcrtc: z.boolean().default(false)
 })
 
 const withItem = <S extends z.ZodObject<{ response: z.ZodTypeAny }>>(schema: S) =>
@@ -36,23 +37,26 @@ export const GetHostsResponseSchema = OfficialGetHostsCommand.ResponseSchema.ext
 export const CreateHostRequestBodySchema = OfficialCreateHostCommand.RequestBodySchema.extend({
     inbound: OfficialCreateHostCommand.RequestBodySchema.shape.inbound.optional(),
     isQwdtt: z.boolean().optional(),
-    isAwg: z.boolean().optional()
+    isAwg: z.boolean().optional(),
+    isOlcrtc: z.boolean().optional()
 }).superRefine((value, ctx) => {
-    if (value.isQwdtt && value.isAwg) {
+    if ([value.isQwdtt, value.isAwg, value.isOlcrtc].filter(Boolean).length > 1) {
         ctx.addIssue({
             code: 'custom',
-            message: 'Хост может быть либо qWDTT, либо AWG',
-            path: ['isAwg']
+            message: 'Хост может быть только одного типа: qWDTT, AWG или olcRTC',
+            path: [value.isOlcrtc ? 'isOlcrtc' : 'isAwg']
         })
         return
     }
-    if (value.isQwdtt || value.isAwg) {
+    if (value.isQwdtt || value.isAwg || value.isOlcrtc) {
         if (!value.nodes || value.nodes.length !== 1) {
             ctx.addIssue({
                 code: 'custom',
-                message: value.isAwg
-                    ? 'Выберите одну ноду для хоста AWG'
-                    : 'Выберите одну ноду для хоста qWDTT',
+                message: value.isOlcrtc
+                    ? 'Выберите одну ноду для хоста olcRTC'
+                    : value.isAwg
+                      ? 'Выберите одну ноду для хоста AWG'
+                      : 'Выберите одну ноду для хоста qWDTT',
                 path: ['nodes']
             })
         }
@@ -69,19 +73,26 @@ export const CreateHostRequestBodySchema = OfficialCreateHostCommand.RequestBody
 
 export const UpdateHostRequestBodySchema = OfficialUpdateHostCommand.RequestBodySchema.extend({
     isQwdtt: z.boolean().optional(),
-    isAwg: z.boolean().optional()
+    isAwg: z.boolean().optional(),
+    isOlcrtc: z.boolean().optional()
 })
 
 /** Bulk edit: without these keys zod would strip the host type change. */
 export const UpdateManyHostsRequestBodySchema =
     OfficialUpdateManyHostsCommand.RequestBodySchema.extend({
         isQwdtt: z.boolean().optional(),
-        isAwg: z.boolean().optional()
+        isAwg: z.boolean().optional(),
+        isOlcrtc: z.boolean().optional()
     })
 
 export type TUpdateManyHostsRequestBody = z.infer<typeof UpdateManyHostsRequestBodySchema>
 
-export function hostKindOf(host: { isAwg?: boolean | null; isQwdtt?: boolean | null }): THostKind {
+export function hostKindOf(host: {
+    isAwg?: boolean | null
+    isOlcrtc?: boolean | null
+    isQwdtt?: boolean | null
+}): THostKind {
+    if (host.isOlcrtc) return 'olcrtc'
     if (host.isAwg) return 'awg'
     if (host.isQwdtt) return 'qwdtt'
     return 'xray'
@@ -93,7 +104,14 @@ export type TUpdateHostRequestBody = z.infer<typeof UpdateHostRequestBodySchema>
 
 export type TQwdttPeerSource = 'host' | 'node' | 'subHost'
 
-const PRIVATE_V4 = [/^10\./, /^127\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./, /^169\.254\./, /^0\./]
+const PRIVATE_V4 = [
+    /^10\./,
+    /^127\./,
+    /^192\.168\./,
+    /^172\.(1[6-9]|2\d|3[01])\./,
+    /^169\.254\./,
+    /^0\./
+]
 
 export function peerHostname(value: string): string {
     const trimmed = value.trim()
@@ -110,7 +128,12 @@ export function isPrivateOrLocalPeerHost(value: string): boolean {
     if (!host) return true
     if (host === 'localhost' || host.endsWith('.localhost')) return true
     if (PRIVATE_V4.some((re) => re.test(host))) return true
-    if (host === '::1' || host === '::' || /^f[cd][0-9a-f]{2}:/.test(host) || host.startsWith('fe80:'))
+    if (
+        host === '::1' ||
+        host === '::' ||
+        /^f[cd][0-9a-f]{2}:/.test(host) ||
+        host.startsWith('fe80:')
+    )
         return true
     return false
 }
@@ -192,9 +215,7 @@ export function resolveAwgHostEndpoint(input: {
     const hostAddress = (input.hostAddress ?? '').trim()
     if (hostAddress) {
         const endpoint = awgHostPort(hostAddress, port)
-        return endpoint && !isPrivateOrLocalPeerHost(endpoint)
-            ? { endpoint, source: 'host' }
-            : null
+        return endpoint && !isPrivateOrLocalPeerHost(endpoint) ? { endpoint, source: 'host' } : null
     }
     const instanceEndpoint = (input.instanceEndpoint ?? '').trim()
     if (instanceEndpoint) {

@@ -39,10 +39,10 @@ import {
 import { generatePath } from 'react-router'
 
 import { showModal } from '@shared/_modals/show-modal'
+import { hostKindOf } from '@shared/api/hosts-contract'
 import { ROUTES } from '@shared/constants'
 import { useIsMobile } from '@shared/hooks'
-import { hostKindOf } from '@shared/api/hosts-contract'
-import { AwgIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
+import { AwgIcon, OlcrtcIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 import { SingleRowOverflowList } from '@shared/ui/single-row-overflow-list'
 import { resolveCountryCode } from '@shared/utils/misc/resolve-country-code'
@@ -84,16 +84,18 @@ export function HostCardWidget(props: IProps) {
         (configProfile) => configProfile.uuid === item.inbound.configProfileUuid
     )
 
-    // Remnawave-X: qWDTT / AWG hosts have no inbound and are bound to one node.
-    const hostKind = hostKindOf(item as { isAwg?: boolean; isQwdtt?: boolean })
+    // Remnawave-X: qWDTT / AWG / olcRTC hosts have no inbound and are bound to one node.
+    const hostKind = hostKindOf(item as { isAwg?: boolean; isOlcrtc?: boolean; isQwdtt?: boolean })
     const isSidecarHost = hostKind !== 'xray'
     const sidecarNodeName = isSidecarHost
         ? (nodesByUuid.get(item.nodes?.[0] ?? '')?.name ?? '—')
         : ''
-    const sidecarLabel = hostKind === 'awg' ? 'AWG' : 'qWDTT'
-    const sidecarColor = hostKind === 'awg' ? 'orange' : 'teal'
+    const sidecarLabel = hostKind === 'olcrtc' ? 'olcRTC' : hostKind === 'awg' ? 'AWG' : 'qWDTT'
+    const sidecarColor = hostKind === 'olcrtc' ? 'grape' : hostKind === 'awg' ? 'orange' : 'teal'
     const hostTypeIcon =
-        hostKind === 'awg' ? (
+        hostKind === 'olcrtc' ? (
+            <OlcrtcIcon size={12} />
+        ) : hostKind === 'awg' ? (
             <AwgIcon size={12} />
         ) : hostKind === 'qwdtt' ? (
             <QwdttIcon size={12} />
@@ -248,7 +250,13 @@ export function HostCardWidget(props: IProps) {
                             <Stack gap="xs">
                                 <Badge
                                     autoContrast
-                                    color={isSidecarHost ? sidecarColor : configProfile?.uuid ? ch.hex(configProfile.uuid) : 'red'}
+                                    color={
+                                        isSidecarHost
+                                            ? sidecarColor
+                                            : configProfile?.uuid
+                                              ? ch.hex(configProfile.uuid)
+                                              : 'red'
+                                    }
                                     leftSection={hostTypeIcon}
                                     size="md"
                                     style={{
@@ -256,14 +264,16 @@ export function HostCardWidget(props: IProps) {
                                     }}
                                     variant="transparent"
                                 >
-                                    {isSidecarHost ? sidecarLabel : configProfile?.name || 'DANGLING'}
+                                    {isSidecarHost
+                                        ? sidecarLabel
+                                        : configProfile?.name || 'DANGLING'}
                                     {isSidecarHost && (
-                                    <>
-                                        <span style={{ margin: '0 6px', opacity: 0.5 }}>›</span>
-                                        <span style={{ opacity: 0.75 }}>{sidecarNodeName}</span>
-                                    </>
-                                )}
-                                {!isSidecarHost && item.inbound.configProfileInboundUuid && (
+                                        <>
+                                            <span style={{ margin: '0 6px', opacity: 0.5 }}>›</span>
+                                            <span style={{ opacity: 0.75 }}>{sidecarNodeName}</span>
+                                        </>
+                                    )}
+                                    {!isSidecarHost && item.inbound.configProfileInboundUuid && (
                                         <>
                                             <span style={{ margin: '0 6px', opacity: 0.5 }}>›</span>
                                             <span style={{ opacity: 0.75 }}>
@@ -596,7 +606,13 @@ export function HostCardWidget(props: IProps) {
                         >
                             <Badge
                                 autoContrast
-                                color={isSidecarHost ? sidecarColor : configProfile?.uuid ? ch.hex(configProfile.uuid) : 'red'}
+                                color={
+                                    isSidecarHost
+                                        ? sidecarColor
+                                        : configProfile?.uuid
+                                          ? ch.hex(configProfile.uuid)
+                                          : 'red'
+                                }
                                 leftSection={hostTypeIcon}
                                 size="md"
                                 style={{
