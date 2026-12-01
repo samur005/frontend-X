@@ -14,6 +14,7 @@ import { NodePluginEditorPageConnector } from '@pages/dashboard/node-plugins/ui/
 import { NodePluginsBasePageConnector } from '@pages/dashboard/node-plugins/ui/connectors/node-plugins-base-page.connector'
 import { NodesMetricsPageConnector } from '@pages/dashboard/nodes-metrics/ui/connectors'
 import { NodesPageConnector } from '@pages/dashboard/nodes/ui/connectors'
+import { OlcrtcPageConnector } from '@pages/dashboard/olcrtc/connectors'
 import { OpenEntityPage } from '@pages/dashboard/open-entity'
 import { QuickOpenPage } from '@pages/dashboard/quick-open'
 import { QwdttPageConnector } from '@pages/dashboard/qwdtt/connectors'
@@ -126,6 +127,10 @@ const router = createBrowserRouter(
                         <Route
                             element={<AwgPageConnector />}
                             path={ROUTES.DASHBOARD.MANAGEMENT.AWG}
+                        />
+                        <Route
+                            element={<OlcrtcPageConnector />}
+                            path={ROUTES.DASHBOARD.MANAGEMENT.OLCRTC}
                         />
 
                         <Route path={ROUTES.DASHBOARD.MANAGEMENT.NODE_PLUGINS.ROOT}>

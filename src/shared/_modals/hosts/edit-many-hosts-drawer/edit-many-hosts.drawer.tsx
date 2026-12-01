@@ -19,14 +19,14 @@ import {
     useGetSubscriptionTemplates,
     useUpdateManyHosts
 } from '@shared/api/hooks'
-import { LoadingScreen } from '@shared/ui'
-import { BaseHostForm } from '@shared/ui/forms/hosts/base-host-form'
-import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 import {
     isPrivateOrLocalPeerHost,
     TUpdateManyHostsRequestBody,
     UpdateManyHostsRequestBodySchema
 } from '@shared/api/hosts-contract'
+import { LoadingScreen } from '@shared/ui'
+import { BaseHostForm } from '@shared/ui/forms/hosts/base-host-form'
+import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 import { parseJsonField } from '@shared/utils/misc'
 
 interface IProps {
@@ -129,8 +129,19 @@ export const EditManyHostsDrawer = NiceModal.create((props: IProps) => {
             dirtyValues.finalMask = parseJsonField(values.finalMask)
         }
 
-        const dirty = dirtyValues as typeof dirtyValues & { isAwg?: boolean; isQwdtt?: boolean }
-        const sidecarKind = dirty.isAwg === true ? 'awg' : dirty.isQwdtt === true ? 'qwdtt' : null
+        const dirty = dirtyValues as typeof dirtyValues & {
+            isAwg?: boolean
+            isOlcrtc?: boolean
+            isQwdtt?: boolean
+        }
+        const sidecarKind =
+            dirty.isOlcrtc === true
+                ? 'olcrtc'
+                : dirty.isAwg === true
+                  ? 'awg'
+                  : dirty.isQwdtt === true
+                    ? 'qwdtt'
+                    : null
 
         if (sidecarKind) {
             const nextNodes = (dirtyValues.nodes ?? values.nodes) as string[] | undefined
@@ -143,7 +154,8 @@ export const EditManyHostsDrawer = NiceModal.create((props: IProps) => {
                 return
             }
             const address = String(dirtyValues.address ?? values.address ?? '').trim()
-            if (address && isPrivateOrLocalPeerHost(address)) {
+            // olcRTC clients join the call room, the host address is not dialled.
+            if (sidecarKind !== 'olcrtc' && address && isPrivateOrLocalPeerHost(address)) {
                 notifications.show({
                     title: t('common.message.error'),
                     message: t(`${sidecarKind}-host.warning-private-address`),
@@ -153,14 +165,19 @@ export const EditManyHostsDrawer = NiceModal.create((props: IProps) => {
             }
         }
 
-        if (!sidecarKind && (dirty.isQwdtt === false || dirty.isAwg === false)) {
+        if (
+            !sidecarKind &&
+            (dirty.isQwdtt === false || dirty.isAwg === false || dirty.isOlcrtc === false)
+        ) {
             const inbound = (dirtyValues.inbound ?? values.inbound) as
                 | { configProfileInboundUuid?: string; configProfileUuid?: string }
                 | undefined
             if (!inbound?.configProfileUuid || !inbound?.configProfileInboundUuid) {
                 notifications.show({
                     title: t('common.message.error'),
-                    message: t('create-host-modal.widget.please-select-the-config-profile-and-inbound'),
+                    message: t(
+                        'create-host-modal.widget.please-select-the-config-profile-and-inbound'
+                    ),
                     color: 'red'
                 })
                 return

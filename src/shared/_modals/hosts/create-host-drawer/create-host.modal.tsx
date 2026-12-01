@@ -9,10 +9,6 @@ import { PiListChecks } from 'react-icons/pi'
 import { useNiceMantineModal } from '@shared/_modals/use-nice-modal'
 import { queryClient } from '@shared/api'
 import {
-    CreateHostRequestBodySchema,
-    TCreateHostRequestBody
-} from '@shared/api/hosts-contract'
-import {
     QueryKeys,
     useCreateHost,
     useGetConfigProfiles,
@@ -22,6 +18,7 @@ import {
     useGetSubscriptionSettings,
     useGetSubscriptionTemplates
 } from '@shared/api/hooks'
+import { CreateHostRequestBodySchema, TCreateHostRequestBody } from '@shared/api/hosts-contract'
 import { LoadingScreen } from '@shared/ui'
 import { BaseHostForm } from '@shared/ui/forms/hosts/base-host-form'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
@@ -62,6 +59,7 @@ export const CreateHostDrawer = NiceModal.create(() => {
             address: '',
             isQwdtt: false,
             isAwg: false,
+            isOlcrtc: false,
             inbound: {
                 configProfileUuid: '',
                 configProfileInboundUuid: ''
@@ -90,14 +88,17 @@ export const CreateHostDrawer = NiceModal.create(() => {
     })
 
     const handleSubmit = form.onSubmit(async (values) => {
-        if (values.isQwdtt || values.isAwg) {
+        if (values.isQwdtt || values.isAwg || values.isOlcrtc) {
             const { inbound: _inbound, ...rest } = values
             createHost({
                 variables: {
                     ...rest,
-                    isQwdtt: !values.isAwg,
-                    isAwg: Boolean(values.isAwg),
+                    isQwdtt: !values.isAwg && !values.isOlcrtc,
+                    isAwg: Boolean(values.isAwg) && !values.isOlcrtc,
+                    isOlcrtc: Boolean(values.isOlcrtc),
                     address: (values.address ?? '').trim(),
+                    // olcRTC clients join the call room; the port is not used.
+                    port: values.isOlcrtc ? values.port || 443 : values.port,
                     sockoptParams: parseJsonField(values.sockoptParams),
                     muxParams: parseJsonField(values.muxParams),
                     xhttpExtraParams: parseJsonField(values.xhttpExtraParams),

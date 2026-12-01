@@ -23,7 +23,15 @@ import {
 
 import { ROUTES } from '@shared/constants'
 import { Logo } from '@shared/ui'
-import { AwgIcon, MihomoLogo, SingboxLogo, StashLogo, XrayLogo, QwdttIcon } from '@shared/ui/logos'
+import {
+    AwgIcon,
+    OlcrtcIcon,
+    MihomoLogo,
+    SingboxLogo,
+    StashLogo,
+    XrayLogo,
+    QwdttIcon
+} from '@shared/ui/logos'
 
 import { MenuItem } from './interfaces'
 
@@ -269,6 +277,12 @@ export const useDesktopMenuSections = (): MenuItem[] => {
                         href: ROUTES.DASHBOARD.MANAGEMENT.AWG,
                         icon: AwgIcon,
                         id: 'awg'
+                    },
+                    {
+                        name: t('constants.olcrtc'),
+                        href: ROUTES.DASHBOARD.MANAGEMENT.OLCRTC,
+                        icon: OlcrtcIcon,
+                        id: 'olcrtc'
                     }
                 ]
             }

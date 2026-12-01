@@ -3,11 +3,6 @@ import { useEffect } from 'react'
 
 import { queryClient } from '@shared/api'
 import {
-    THostItem,
-    TUpdateHostRequestBody,
-    UpdateHostRequestBodySchema
-} from '@shared/api/hosts-contract'
-import {
     QueryKeys,
     useGetConfigProfiles,
     useGetHostTags,
@@ -17,6 +12,11 @@ import {
     useGetSubscriptionTemplates,
     useUpdateHost
 } from '@shared/api/hooks'
+import {
+    THostItem,
+    TUpdateHostRequestBody,
+    UpdateHostRequestBodySchema
+} from '@shared/api/hosts-contract'
 import { BaseHostForm } from '@shared/ui/forms/hosts/base-host-form'
 import { LoaderModalShared } from '@shared/ui/loader-modal'
 import { parseJsonField, stringifyJsonField } from '@shared/utils/misc'
@@ -76,12 +76,14 @@ export const EditHostDrawerContent = (props: IProps) => {
                 fingerprint: host.fingerprint ?? undefined,
                 isQwdtt: host.isQwdtt,
                 isAwg: host.isAwg,
-                inbound: host.isQwdtt || host.isAwg
-                    ? undefined
-                    : {
-                          configProfileUuid: host.inbound.configProfileUuid ?? '',
-                          configProfileInboundUuid: host.inbound.configProfileInboundUuid ?? ''
-                      },
+                isOlcrtc: host.isOlcrtc,
+                inbound:
+                    host.isQwdtt || host.isAwg || host.isOlcrtc
+                        ? undefined
+                        : {
+                              configProfileUuid: host.inbound.configProfileUuid ?? '',
+                              configProfileInboundUuid: host.inbound.configProfileInboundUuid ?? ''
+                          },
                 serverDescription: host.serverDescription ?? undefined,
                 xhttpExtraParams: stringifyJsonField(host.xhttpExtraParams),
                 muxParams: stringifyJsonField(host.muxParams),
@@ -129,7 +131,7 @@ export const EditHostDrawerContent = (props: IProps) => {
         updateHost({
             variables: {
                 ...rest,
-                ...(values.isQwdtt || values.isAwg ? {} : { inbound }),
+                ...(values.isQwdtt || values.isAwg || values.isOlcrtc ? {} : { inbound }),
                 uuid: host.uuid,
                 xhttpExtraParams: parseJsonField(values.xhttpExtraParams),
                 muxParams: parseJsonField(values.muxParams),

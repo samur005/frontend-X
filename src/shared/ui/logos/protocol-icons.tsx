@@ -64,3 +64,19 @@ export function AwgIcon(props: IProtocolIconProps) {
         </ProtocolIconBase>
     )
 }
+
+/**
+ * olcRTC: a video-call camera whose lens carries a key notch, i.e. traffic
+ * hidden inside a WebRTC call room.
+ */
+export function OlcrtcIcon(props: IProtocolIconProps) {
+    return (
+        <ProtocolIconBase {...props}>
+            <rect height="12" rx="2" width="13" x="3" y="6" />
+            <path d="M16 10l4.5 -2.5v9l-4.5 -2.5" />
+            <circle cx="8" cy="12" r="1.8" />
+            <path d="M9.8 12h3.2" />
+            <path d="M12 12v1.6" />
+        </ProtocolIconBase>
+    )
+}
