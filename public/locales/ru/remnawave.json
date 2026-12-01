@@ -863,7 +863,9 @@
         "include-qwdtt": "Добавить qWDTT",
         "include-qwdtt-description": "Участники сквада получат qWDTT в подписке. Это не инбаунд Xray.",
         "include-awg": "Включить AmneziaWG (AWG)",
-        "include-awg-description": "Участники сквада получают AmneziaWG (vpn:// и .conf) на всех нодах с сервером AWG. Это не Xray-инбаунд."
+        "include-awg-description": "Участники сквада получают AmneziaWG (vpn:// и .conf) на всех нодах с сервером AWG. Это не Xray-инбаунд.",
+        "include-olcrtc": "Добавить olcRTC",
+        "include-olcrtc-description": "Участники сквада получат ссылки olcRTC (olcrtc://). Если опция включена хотя бы в одном скваде, ссылки получат только участники таких сквадов. Каждый olcRTC-хост по-прежнему можно ограничить конкретными сквадами."
       }
     }
   },

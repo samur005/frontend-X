@@ -863,7 +863,9 @@
         "include-qwdtt": "Include qWDTT",
         "include-qwdtt-description": "Members of this squad get qWDTT in their subscription. This is not an Xray inbound.",
         "include-awg": "Include AmneziaWG (AWG)",
-        "include-awg-description": "Members of this squad get AmneziaWG (vpn:// and .conf) on every node with an AWG server. This is not an Xray inbound."
+        "include-awg-description": "Members of this squad get AmneziaWG (vpn:// and .conf) on every node with an AWG server. This is not an Xray inbound.",
+        "include-olcrtc": "Include olcRTC",
+        "include-olcrtc-description": "Members of this squad get olcRTC (olcrtc://) links. Once this is enabled on any squad, only members of such squads receive links. Each olcRTC host can still be limited to specific squads."
       }
     }
   },

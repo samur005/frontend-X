@@ -35,7 +35,7 @@ import { OPEN_ENTITY } from '@shared/constants'
 import { ConfigProfileCardShared } from '@shared/ui/config-profiles/config-profile-card/config-profile-card.shared'
 import { VirtualizedFlatInboundsListShared } from '@shared/ui/config-profiles/virtualized-flat-inbounds-list/virtualized-flat-inbounds-list.shared'
 import { LoaderModalShared } from '@shared/ui/loader-modal'
-import { AwgIcon, QwdttIcon } from '@shared/ui/logos'
+import { AwgIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 import { formatInt } from '@shared/utils/misc'
 
@@ -79,6 +79,7 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
     )
     const [includeQwdtt, setIncludeQwdtt] = useState(Boolean(internalSquad?.includeQwdtt))
     const [includeAwg, setIncludeAwg] = useState(Boolean(internalSquad?.includeAwg))
+    const [includeOlcrtc, setIncludeOlcrtc] = useState(Boolean(internalSquad?.includeOlcrtc))
 
     const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set([]))
     const [activeTab, setActiveTab] = useState<string>('profiles')
@@ -190,6 +191,7 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
         if (internalSquad) {
             setIncludeQwdtt(Boolean(internalSquad.includeQwdtt))
             setIncludeAwg(Boolean(internalSquad.includeAwg))
+            setIncludeOlcrtc(Boolean(internalSquad.includeOlcrtc))
         }
     }, [internalSquad])
 
@@ -218,7 +220,8 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
                 uuid: internalSquad.uuid,
                 inbounds: Array.from(selectedInbounds),
                 includeQwdtt,
-                includeAwg
+                includeAwg,
+                includeOlcrtc
             }
         })
     }
@@ -329,7 +332,10 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
                             <ActionIcon
                                 color="teal"
                                 disabled={
-                                    selectedInbounds.size === 0 && !includeQwdtt && !includeAwg
+                                    selectedInbounds.size === 0 &&
+                                    !includeQwdtt &&
+                                    !includeAwg &&
+                                    !includeOlcrtc
                                 }
                                 loading={isUpdatingInternalSquad}
                                 onClick={handleUpdateInternalSquad}
@@ -365,6 +371,19 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
                                 </Group>
                             }
                             onChange={(event) => setIncludeAwg(event.currentTarget.checked)}
+                        />
+                        <Checkbox
+                            checked={includeOlcrtc}
+                            description={t(
+                                'internal-squads.drawer.widget.include-olcrtc-description'
+                            )}
+                            label={
+                                <Group component="span" gap={6} wrap="nowrap">
+                                    <OlcrtcIcon size={16} />
+                                    {t('internal-squads.drawer.widget.include-olcrtc')}
+                                </Group>
+                            }
+                            onChange={(event) => setIncludeOlcrtc(event.currentTarget.checked)}
                         />
                     </Stack>
                 </Paper>
