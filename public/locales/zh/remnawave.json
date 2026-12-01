@@ -2285,5 +2285,14 @@
     "warning-no-room": "The olcRTC server has no room yet. Generate or enter a room on the olcRTC page; until then the host is skipped.",
     "server-ok": "Clients will connect via {{provider}} / {{transport}}, room {{room}}.",
     "address-unused": "Address and port are not used: clients reach the node through the provider's conference room. Only the remark, visibility and order matter."
+  },
+  "connection-keys-drawer": {
+    "widget": {
+      "awg-section": "AmneziaWG",
+      "show-qr": "Show QR code",
+      "copy-conf": "Copy config",
+      "awg-qr-too-long": "This config is too long for a QR code. Download the .conf file instead.",
+      "awg-error": "Could not load AmneziaWG configs."
+    }
   }
 }
