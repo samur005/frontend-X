@@ -23,14 +23,16 @@ import { useTranslation } from 'react-i18next'
 import { HiQuestionMarkCircle } from 'react-icons/hi'
 import { PiFloppyDiskDuotone } from 'react-icons/pi'
 
+import { ANYTLS_DEFAULT_PORT } from '@shared/api/anytls-contract'
 import { AWG_DEFAULT_PORT } from '@shared/api/awg-contract'
 import { useIsMobile } from '@shared/hooks'
 import { DrawerFooter } from '@shared/ui/drawer-footer'
-import { AwgIcon, OlcrtcIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
+import { AnytlsIcon, AwgIcon, OlcrtcIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
 import { TemplateInfoPopoverShared } from '@shared/ui/popovers'
 import { PopoverWithInfoShared } from '@shared/ui/popovers/popover-with-info'
 import { SectionCard } from '@shared/ui/section-card'
 
+import { AnytlsHostSection } from './anytls/anytls-host-section'
 import { AwgHostSection } from './awg/awg-host-section'
 import { HostVisibility } from './host-visibility'
 import { IProps } from './interfaces'
@@ -71,6 +73,11 @@ const AWG_HIDDEN_HOST_OPTIONS = [
     'mihomoIpVersion'
 ]
 const QWDTT_HIDDEN_HOST_OPTIONS = ['nodes']
+/**
+ * AnyTLS hosts are anytls:// links: SNI, ALPN and the insecure flag come from
+ * the AnyTLS server settings, and Xray/Mihomo-only options do not apply.
+ */
+const ANYTLS_HIDDEN_HOST_OPTIONS = AWG_HIDDEN_HOST_OPTIONS
 /** olcRTC hosts only carry a name and squads: the client joins the call room. */
 const OLCRTC_HIDDEN_HOST_OPTIONS = AWG_HIDDEN_HOST_OPTIONS
 const NO_HIDDEN_HOST_OPTIONS: string[] = []
@@ -142,8 +149,17 @@ export const BaseHostForm = <
     const [isQwdtt, setIsQwdtt] = useState(() => Boolean(anyForm.getValues().isQwdtt))
     const [isAwg, setIsAwg] = useState(() => Boolean(anyForm.getValues().isAwg))
     const [isOlcrtc, setIsOlcrtc] = useState(() => Boolean(anyForm.getValues().isOlcrtc))
-    const isSidecar = isQwdtt || isAwg || isOlcrtc
-    const hostKind = isOlcrtc ? 'olcrtc' : isAwg ? 'awg' : isQwdtt ? 'qwdtt' : 'xray'
+    const [isAnytls, setIsAnytls] = useState(() => Boolean(anyForm.getValues().isAnytls))
+    const isSidecar = isQwdtt || isAwg || isOlcrtc || isAnytls
+    const hostKind = isAnytls
+        ? 'anytls'
+        : isOlcrtc
+          ? 'olcrtc'
+          : isAwg
+            ? 'awg'
+            : isQwdtt
+              ? 'qwdtt'
+              : 'xray'
     const [qwdttNode, setQwdttNode] = useState<null | string>(() => {
         const current = anyForm.getValues().nodes as string[] | undefined
         return current && current.length > 0 ? current[0] : null
@@ -157,6 +173,7 @@ export const BaseHostForm = <
     form.watch('isQwdtt' as never, ({ value }: { value: unknown }) => setIsQwdtt(Boolean(value)))
     form.watch('isAwg' as never, ({ value }: { value: unknown }) => setIsAwg(Boolean(value)))
     form.watch('isOlcrtc' as never, ({ value }: { value: unknown }) => setIsOlcrtc(Boolean(value)))
+    form.watch('isAnytls' as never, ({ value }: { value: unknown }) => setIsAnytls(Boolean(value)))
     form.watch('address' as never, ({ value }: { value: unknown }) =>
         setQwdttAddress(value as string | undefined)
     )
@@ -176,24 +193,35 @@ export const BaseHostForm = <
 
     const switchHostType = (value: string) => {
         const values = anyForm.getValues()
-        if (value === 'qwdtt' || value === 'awg' || value === 'olcrtc') {
+        if (value === 'qwdtt' || value === 'awg' || value === 'olcrtc' || value === 'anytls') {
             const wasSidecar =
-                Boolean(values.isQwdtt) || Boolean(values.isAwg) || Boolean(values.isOlcrtc)
+                Boolean(values.isQwdtt) ||
+                Boolean(values.isAwg) ||
+                Boolean(values.isOlcrtc) ||
+                Boolean(values.isAnytls)
             anyForm.setFieldValue('isQwdtt', value === 'qwdtt')
             anyForm.setFieldValue('isAwg', value === 'awg')
             anyForm.setFieldValue('isOlcrtc', value === 'olcrtc')
+            anyForm.setFieldValue('isAnytls', value === 'anytls')
             anyForm.setFieldValue('inbound', undefined)
             const currentNodes = (values.nodes as string[] | undefined) ?? []
             anyForm.setFieldValue('nodes', currentNodes.slice(0, 1))
             // Default sidecar port, unless the admin already set one for this type.
             // olcRTC does not use the host port (clients join the call room).
             const defaultPort =
-                value === 'awg' ? AWG_DEFAULT_PORT : value === 'olcrtc' ? 443 : 56000
+                value === 'awg'
+                    ? AWG_DEFAULT_PORT
+                    : value === 'anytls'
+                      ? ANYTLS_DEFAULT_PORT
+                      : value === 'olcrtc'
+                        ? 443
+                        : 56000
             if (
                 !values.port ||
                 !wasSidecar ||
                 values.port === 56000 ||
                 values.port === AWG_DEFAULT_PORT ||
+                values.port === ANYTLS_DEFAULT_PORT ||
                 value === 'olcrtc'
             ) {
                 anyForm.setFieldValue('port', defaultPort)
@@ -202,12 +230,13 @@ export const BaseHostForm = <
             anyForm.setFieldValue('isQwdtt', false)
             anyForm.setFieldValue('isAwg', false)
             anyForm.setFieldValue('isOlcrtc', false)
+            anyForm.setFieldValue('isAnytls', false)
             anyForm.setFieldValue('inbound', {
                 configProfileUuid: '',
                 configProfileInboundUuid: ''
             })
         }
-        markDirty('isQwdtt', 'isAwg', 'isOlcrtc', 'inbound', 'nodes', 'port')
+        markDirty('isQwdtt', 'isAwg', 'isOlcrtc', 'isAnytls', 'inbound', 'nodes', 'port')
     }
 
     const selectQwdttNode = (nodeUuid: null | string) => {
@@ -263,6 +292,7 @@ export const BaseHostForm = <
             isQwdtt: false,
             isAwg: false,
             isOlcrtc: false,
+            isAnytls: false,
             inbound: {
                 configProfileInboundUuid: inbound,
                 configProfileUuid
@@ -380,13 +410,15 @@ export const BaseHostForm = <
                 <HostOptionsProvider
                     form={form}
                     hideFields={
-                        isOlcrtc
-                            ? OLCRTC_HIDDEN_HOST_OPTIONS
-                            : isAwg
-                              ? AWG_HIDDEN_HOST_OPTIONS
-                              : isQwdtt
-                                ? QWDTT_HIDDEN_HOST_OPTIONS
-                                : NO_HIDDEN_HOST_OPTIONS
+                        isAnytls
+                            ? ANYTLS_HIDDEN_HOST_OPTIONS
+                            : isOlcrtc
+                              ? OLCRTC_HIDDEN_HOST_OPTIONS
+                              : isAwg
+                                ? AWG_HIDDEN_HOST_OPTIONS
+                                : isQwdtt
+                                  ? QWDTT_HIDDEN_HOST_OPTIONS
+                                  : NO_HIDDEN_HOST_OPTIONS
                     }
                     isBulkEdit={isBulkEdit}
                 >
@@ -438,6 +470,14 @@ export const BaseHostForm = <
                                                     </HostTypeLabel>
                                                 ),
                                                 value: 'olcrtc'
+                                            },
+                                            {
+                                                label: (
+                                                    <HostTypeLabel icon={<AnytlsIcon size={14} />}>
+                                                        {t('anytls-host.type-anytls')}
+                                                    </HostTypeLabel>
+                                                ),
+                                                value: 'anytls'
                                             }
                                         ]}
                                         fullWidth
@@ -459,6 +499,17 @@ export const BaseHostForm = <
 
                                     {isAwg && (
                                         <AwgHostSection
+                                            address={qwdttAddress}
+                                            error={form.errors.nodes ?? null}
+                                            nodes={nodes}
+                                            onNodeChange={selectQwdttNode}
+                                            port={qwdttPort}
+                                            selectedNodeUuid={qwdttNode}
+                                        />
+                                    )}
+
+                                    {isAnytls && (
+                                        <AnytlsHostSection
                                             address={qwdttAddress}
                                             error={form.errors.nodes ?? null}
                                             nodes={nodes}
@@ -527,9 +578,11 @@ export const BaseHostForm = <
                                             placeholder={
                                                 isAwg
                                                     ? t('awg-host.address-placeholder')
-                                                    : isQwdtt
-                                                      ? t('qwdtt-host.address-placeholder')
-                                                      : 'example.com'
+                                                    : isAnytls
+                                                      ? t('anytls-host.address-placeholder')
+                                                      : isQwdtt
+                                                        ? t('qwdtt-host.address-placeholder')
+                                                        : 'example.com'
                                             }
                                             required={!removeRequiredFields && !isSidecar}
                                             rightSection={patternHoverCard(true, true, true)}
@@ -567,9 +620,11 @@ export const BaseHostForm = <
                                             placeholder={
                                                 isAwg
                                                     ? String(AWG_DEFAULT_PORT)
-                                                    : isQwdtt
-                                                      ? '56000'
-                                                      : '443'
+                                                    : isAnytls
+                                                      ? String(ANYTLS_DEFAULT_PORT)
+                                                      : isQwdtt
+                                                        ? '56000'
+                                                        : '443'
                                             }
                                             required={!removeRequiredFields}
                                             w="30%"

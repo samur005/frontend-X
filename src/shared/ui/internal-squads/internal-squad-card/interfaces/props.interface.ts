@@ -3,6 +3,7 @@ import { GetInternalSquadsCommand } from '@remnawave/backend-contract'
 export interface IProps {
     internalSquad:
         | (GetInternalSquadsCommand.Response['response']['internalSquads'][number] & {
+              includeAnytls?: boolean
               includeAwg?: boolean
               includeOlcrtc?: boolean
               includeQwdtt?: boolean

@@ -4,6 +4,7 @@ export interface IProps {
     hideEditButton?: boolean
     internalSquad:
         | (GetInternalSquadsCommand.Response['response']['internalSquads'][number] & {
+              includeAnytls?: boolean
               includeAwg?: boolean
               includeOlcrtc?: boolean
               includeQwdtt?: boolean

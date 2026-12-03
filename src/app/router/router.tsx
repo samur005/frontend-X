@@ -1,5 +1,6 @@
 import { LoginPage } from '@pages/auth/login'
 import { Oauth2CallbackPage } from '@pages/auth/oauth2-callback/oauth2-callback.page'
+import { AnytlsPageConnector } from '@pages/dashboard/anytls/connectors'
 import { AwgPageConnector } from '@pages/dashboard/awg/connectors'
 import { ConfigProfilesPageConnector } from '@pages/dashboard/config-profiles/connectors'
 import { ConfigProfileByUuidPageConnector } from '@pages/dashboard/config-profiles/connectors/config-profile-by-uuid.page.connector'
@@ -131,6 +132,10 @@ const router = createBrowserRouter(
                         <Route
                             element={<OlcrtcPageConnector />}
                             path={ROUTES.DASHBOARD.MANAGEMENT.OLCRTC}
+                        />
+                        <Route
+                            element={<AnytlsPageConnector />}
+                            path={ROUTES.DASHBOARD.MANAGEMENT.ANYTLS}
                         />
 
                         <Route path={ROUTES.DASHBOARD.MANAGEMENT.NODE_PLUGINS.ROOT}>
