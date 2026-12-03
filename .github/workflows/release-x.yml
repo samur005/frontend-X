@@ -1,0 +1,66 @@
+name: Release frontend X
+
+# Publishes remnawave-frontend.zip as a GitHub release named X_VERSION when
+# that release does not exist yet. Bump X_VERSION in the same PR that changes
+# the UI; backend-X then pins the new tag.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  X_VERSION: 3.4.11-x.14
+
+permissions:
+  contents: write
+
+jobs:
+  release-x:
+    name: Build and release X frontend
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Skip when the release already exists
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${X_VERSION}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release ${X_VERSION} already exists, nothing to do"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node
+        if: steps.check.outputs.exists == 'false'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+
+      - name: Install dependencies
+        if: steps.check.outputs.exists == 'false'
+        run: npm ci
+
+      - name: Build
+        if: steps.check.outputs.exists == 'false'
+        run: npm run start:build
+
+      - name: Create ZIP archive of /dist
+        if: steps.check.outputs.exists == 'false'
+        run: zip -r remnawave-frontend.zip ./dist
+
+      - name: Create release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${X_VERSION}" remnawave-frontend.zip \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "${X_VERSION}" \
+            --notes "Remnawave X frontend ${X_VERSION} built from ${{ github.sha }}"
