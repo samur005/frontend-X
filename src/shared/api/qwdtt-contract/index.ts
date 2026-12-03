@@ -28,6 +28,8 @@ export const QwdttStatusSchema = z.object({
     resolvedHost: z.string(),
     hashes: z.array(z.string()),
     egress: z.literal('sidecar-nat'),
+    // older backends do not send it
+    warnings: z.array(z.string()).default([]),
 });
 
 export const QwdttViewSchema = z.object({

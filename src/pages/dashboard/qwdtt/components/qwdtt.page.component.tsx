@@ -190,6 +190,18 @@ const QwdttPageForm = (props: IQwdttFormProps) => {
                     {t('qwdtt.page.component.sidecar-egress-body')}
                 </Alert>
 
+                {view.status.warnings.length > 0 && (
+                    <Alert color="yellow" title={t('qwdtt.page.component.hashes-missing-title')}>
+                        <Stack gap={4}>
+                            {view.status.warnings.map((warning) => (
+                                <Text key={warning} size="sm">
+                                    {warning}
+                                </Text>
+                            ))}
+                        </Stack>
+                    </Alert>
+                )}
+
                 <Card padding={isMobile ? 'md' : 'lg'} radius="md" withBorder>
                     <Stack gap="sm">
                         <Group justify="space-between">
