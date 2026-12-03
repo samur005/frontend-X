@@ -42,7 +42,7 @@ import { showModal } from '@shared/_modals/show-modal'
 import { hostKindOf } from '@shared/api/hosts-contract'
 import { ROUTES } from '@shared/constants'
 import { useIsMobile } from '@shared/hooks'
-import { AwgIcon, OlcrtcIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
+import { AnytlsIcon, AwgIcon, OlcrtcIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 import { SingleRowOverflowList } from '@shared/ui/single-row-overflow-list'
 import { resolveCountryCode } from '@shared/utils/misc/resolve-country-code'
@@ -84,16 +84,34 @@ export function HostCardWidget(props: IProps) {
         (configProfile) => configProfile.uuid === item.inbound.configProfileUuid
     )
 
-    // Remnawave-X: qWDTT / AWG / olcRTC hosts have no inbound and are bound to one node.
-    const hostKind = hostKindOf(item as { isAwg?: boolean; isOlcrtc?: boolean; isQwdtt?: boolean })
+    // Remnawave-X: qWDTT / AWG / olcRTC / AnyTLS hosts have no inbound and are bound to one node.
+    const hostKind = hostKindOf(
+        item as { isAnytls?: boolean; isAwg?: boolean; isOlcrtc?: boolean; isQwdtt?: boolean }
+    )
     const isSidecarHost = hostKind !== 'xray'
     const sidecarNodeName = isSidecarHost
         ? (nodesByUuid.get(item.nodes?.[0] ?? '')?.name ?? '—')
         : ''
-    const sidecarLabel = hostKind === 'olcrtc' ? 'olcRTC' : hostKind === 'awg' ? 'AWG' : 'qWDTT'
-    const sidecarColor = hostKind === 'olcrtc' ? 'grape' : hostKind === 'awg' ? 'orange' : 'teal'
+    const sidecarLabel =
+        hostKind === 'anytls'
+            ? 'AnyTLS'
+            : hostKind === 'olcrtc'
+              ? 'olcRTC'
+              : hostKind === 'awg'
+                ? 'AWG'
+                : 'qWDTT'
+    const sidecarColor =
+        hostKind === 'anytls'
+            ? 'indigo'
+            : hostKind === 'olcrtc'
+              ? 'grape'
+              : hostKind === 'awg'
+                ? 'orange'
+                : 'teal'
     const hostTypeIcon =
-        hostKind === 'olcrtc' ? (
+        hostKind === 'anytls' ? (
+            <AnytlsIcon size={12} />
+        ) : hostKind === 'olcrtc' ? (
             <OlcrtcIcon size={12} />
         ) : hostKind === 'awg' ? (
             <AwgIcon size={12} />

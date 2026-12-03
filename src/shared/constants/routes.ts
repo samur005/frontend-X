@@ -27,6 +27,7 @@ export const ROUTES = {
             QWDTT: '/dashboard/management/qwdtt',
             AWG: '/dashboard/management/awg',
             OLCRTC: '/dashboard/management/olcrtc',
+            ANYTLS: '/dashboard/management/anytls',
             NODE_PLUGINS: {
                 ROOT: '/dashboard/management/plugins',
                 NODE_PLUGIN_BY_UUID: '/dashboard/management/plugins/:uuid'

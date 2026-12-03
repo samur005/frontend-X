@@ -14,7 +14,7 @@ import {
 import { showModal } from '@shared/_modals/show-modal'
 import { WithDndSortable } from '@shared/hocs/with-dnd-sortable'
 import { EntityCardShared } from '@shared/ui/entity-card'
-import { AwgIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
+import { AnytlsIcon, AwgIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
 import { formatInt } from '@shared/utils/misc'
 
 interface IProps {
@@ -23,6 +23,7 @@ interface IProps {
     handleDeleteInternalSquad: (internalSquadUuid: string, internalSquadName: string) => void
     handleRemoveFromUsers: (internalSquadUuid: string, internalSquadName: string) => void
     internalSquad: GetInternalSquadsCommand.Response['response']['internalSquads'][number] & {
+        includeAnytls?: boolean
         includeAwg?: boolean
         includeOlcrtc?: boolean
         includeQwdtt?: boolean
@@ -130,6 +131,20 @@ export function InternalSquadCardWidget(props: IProps) {
                                             variant="soft"
                                         >
                                             {t('constants.olcrtc')}
+                                        </Badge>
+                                    </Tooltip>
+                                ) : null}
+                                {internalSquad.includeAnytls ? (
+                                    <Tooltip
+                                        label={t('internal-squads.drawer.widget.include-anytls')}
+                                    >
+                                        <Badge
+                                            color="indigo"
+                                            leftSection={<AnytlsIcon size={16} />}
+                                            size="lg"
+                                            variant="soft"
+                                        >
+                                            {t('constants.anytls')}
                                         </Badge>
                                     </Tooltip>
                                 ) : null}

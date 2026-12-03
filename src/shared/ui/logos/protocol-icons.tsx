@@ -80,3 +80,20 @@ export function OlcrtcIcon(props: IProtocolIconProps) {
         </ProtocolIconBase>
     )
 }
+
+/**
+ * AnyTLS: a padlock (TLS) with uneven padding bars beside it, standing for the
+ * randomised record padding that hides the inner traffic pattern.
+ */
+export function AnytlsIcon(props: IProtocolIconProps) {
+    return (
+        <ProtocolIconBase {...props}>
+            <rect height="9" rx="2" width="11" x="3" y="11" />
+            <path d="M5.5 11v-3a3 3 0 0 1 6 0v3" />
+            <path d="M8.5 15v1.5" />
+            <path d="M17 8h4" />
+            <path d="M17 12h2.5" />
+            <path d="M17 16h4" />
+        </ProtocolIconBase>
+    )
+}

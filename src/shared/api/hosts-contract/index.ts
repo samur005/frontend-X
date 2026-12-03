@@ -9,18 +9,20 @@ import {
 import { z } from 'zod'
 
 /**
- * Remnawave-X: a host can be a qWDTT, an AmneziaWG (AWG) or an olcRTC host.
- * Such a host has no Xray inbound, is bound to exactly one node and becomes a
- * separate qwdtt://, vpn:// or olcrtc:// entry in the subscription. The official
- * contract would strip `isQwdtt` / `isAwg` / `isOlcrtc`, so it is extended here.
+ * Remnawave-X: a host can be a qWDTT, an AmneziaWG (AWG), an olcRTC or an AnyTLS
+ * host. Such a host has no Xray inbound, is bound to exactly one node and becomes a
+ * separate qwdtt://, vpn://, olcrtc:// or anytls:// entry in the subscription. The
+ * official contract would strip `isQwdtt` / `isAwg` / `isOlcrtc` / `isAnytls`, so it
+ * is extended here.
  */
 
-export type THostKind = 'awg' | 'olcrtc' | 'qwdtt' | 'xray'
+export type THostKind = 'anytls' | 'awg' | 'olcrtc' | 'qwdtt' | 'xray'
 
 export const HostItemSchema = OfficialGetHostCommand.ResponseSchema.shape.response.extend({
     isQwdtt: z.boolean().default(false),
     isAwg: z.boolean().default(false),
-    isOlcrtc: z.boolean().default(false)
+    isOlcrtc: z.boolean().default(false),
+    isAnytls: z.boolean().default(false)
 })
 
 const withItem = <S extends z.ZodObject<{ response: z.ZodTypeAny }>>(schema: S) =>
@@ -38,25 +40,28 @@ export const CreateHostRequestBodySchema = OfficialCreateHostCommand.RequestBody
     inbound: OfficialCreateHostCommand.RequestBodySchema.shape.inbound.optional(),
     isQwdtt: z.boolean().optional(),
     isAwg: z.boolean().optional(),
-    isOlcrtc: z.boolean().optional()
+    isOlcrtc: z.boolean().optional(),
+    isAnytls: z.boolean().optional()
 }).superRefine((value, ctx) => {
-    if ([value.isQwdtt, value.isAwg, value.isOlcrtc].filter(Boolean).length > 1) {
+    if ([value.isQwdtt, value.isAwg, value.isOlcrtc, value.isAnytls].filter(Boolean).length > 1) {
         ctx.addIssue({
             code: 'custom',
-            message: 'Хост может быть только одного типа: qWDTT, AWG или olcRTC',
-            path: [value.isOlcrtc ? 'isOlcrtc' : 'isAwg']
+            message: 'Хост может быть только одного типа: qWDTT, AWG, olcRTC или AnyTLS',
+            path: [value.isAnytls ? 'isAnytls' : value.isOlcrtc ? 'isOlcrtc' : 'isAwg']
         })
         return
     }
-    if (value.isQwdtt || value.isAwg || value.isOlcrtc) {
+    if (value.isQwdtt || value.isAwg || value.isOlcrtc || value.isAnytls) {
         if (!value.nodes || value.nodes.length !== 1) {
             ctx.addIssue({
                 code: 'custom',
-                message: value.isOlcrtc
-                    ? 'Выберите одну ноду для хоста olcRTC'
-                    : value.isAwg
-                      ? 'Выберите одну ноду для хоста AWG'
-                      : 'Выберите одну ноду для хоста qWDTT',
+                message: value.isAnytls
+                    ? 'Выберите одну ноду для хоста AnyTLS'
+                    : value.isOlcrtc
+                      ? 'Выберите одну ноду для хоста olcRTC'
+                      : value.isAwg
+                        ? 'Выберите одну ноду для хоста AWG'
+                        : 'Выберите одну ноду для хоста qWDTT',
                 path: ['nodes']
             })
         }
@@ -74,7 +79,8 @@ export const CreateHostRequestBodySchema = OfficialCreateHostCommand.RequestBody
 export const UpdateHostRequestBodySchema = OfficialUpdateHostCommand.RequestBodySchema.extend({
     isQwdtt: z.boolean().optional(),
     isAwg: z.boolean().optional(),
-    isOlcrtc: z.boolean().optional()
+    isOlcrtc: z.boolean().optional(),
+    isAnytls: z.boolean().optional()
 })
 
 /** Bulk edit: without these keys zod would strip the host type change. */
@@ -82,16 +88,19 @@ export const UpdateManyHostsRequestBodySchema =
     OfficialUpdateManyHostsCommand.RequestBodySchema.extend({
         isQwdtt: z.boolean().optional(),
         isAwg: z.boolean().optional(),
-        isOlcrtc: z.boolean().optional()
+        isOlcrtc: z.boolean().optional(),
+        isAnytls: z.boolean().optional()
     })
 
 export type TUpdateManyHostsRequestBody = z.infer<typeof UpdateManyHostsRequestBodySchema>
 
 export function hostKindOf(host: {
+    isAnytls?: boolean | null
     isAwg?: boolean | null
     isOlcrtc?: boolean | null
     isQwdtt?: boolean | null
 }): THostKind {
+    if (host.isAnytls) return 'anytls'
     if (host.isOlcrtc) return 'olcrtc'
     if (host.isAwg) return 'awg'
     if (host.isQwdtt) return 'qwdtt'
@@ -229,6 +238,34 @@ export function resolveAwgHostEndpoint(input: {
         const endpoint = awgHostPort(nodeAddress, input.listenPort)
         if (endpoint && !isPrivateOrLocalPeerHost(endpoint)) {
             return { endpoint, source: 'node' }
+        }
+    }
+    return null
+}
+
+export type TAnytlsServerSource = 'host' | 'instance' | 'node'
+
+/**
+ * Mirrors backend AnytlsService.resolveServer: the first public value of host
+ * address → instance endpoint → node address. The port is the host port, else
+ * the instance listen port. Returns null when nothing public is left.
+ */
+export function resolveAnytlsHostServer(input: {
+    hostAddress: string | null | undefined
+    hostPort: number | null | undefined
+    instanceEndpoint: string | null | undefined
+    listenPort: number
+    nodeAddress: string | null | undefined
+}): null | { port: number; server: string; source: TAnytlsServerSource } {
+    const port = input.hostPort && input.hostPort > 0 ? input.hostPort : input.listenPort
+    const candidates: [TAnytlsServerSource, string][] = [
+        ['host', (input.hostAddress ?? '').trim()],
+        ['instance', (input.instanceEndpoint ?? '').trim()],
+        ['node', (input.nodeAddress ?? '').trim()]
+    ]
+    for (const [source, value] of candidates) {
+        if (value && !isPrivateOrLocalPeerHost(value)) {
+            return { port, server: value, source }
         }
     }
     return null

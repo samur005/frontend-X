@@ -35,7 +35,7 @@ import { OPEN_ENTITY } from '@shared/constants'
 import { ConfigProfileCardShared } from '@shared/ui/config-profiles/config-profile-card/config-profile-card.shared'
 import { VirtualizedFlatInboundsListShared } from '@shared/ui/config-profiles/virtualized-flat-inbounds-list/virtualized-flat-inbounds-list.shared'
 import { LoaderModalShared } from '@shared/ui/loader-modal'
-import { AwgIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
+import { AnytlsIcon, AwgIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 import { formatInt } from '@shared/utils/misc'
 
@@ -80,6 +80,7 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
     const [includeQwdtt, setIncludeQwdtt] = useState(Boolean(internalSquad?.includeQwdtt))
     const [includeAwg, setIncludeAwg] = useState(Boolean(internalSquad?.includeAwg))
     const [includeOlcrtc, setIncludeOlcrtc] = useState(Boolean(internalSquad?.includeOlcrtc))
+    const [includeAnytls, setIncludeAnytls] = useState(Boolean(internalSquad?.includeAnytls))
 
     const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set([]))
     const [activeTab, setActiveTab] = useState<string>('profiles')
@@ -192,6 +193,7 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
             setIncludeQwdtt(Boolean(internalSquad.includeQwdtt))
             setIncludeAwg(Boolean(internalSquad.includeAwg))
             setIncludeOlcrtc(Boolean(internalSquad.includeOlcrtc))
+            setIncludeAnytls(Boolean(internalSquad.includeAnytls))
         }
     }, [internalSquad])
 
@@ -221,7 +223,8 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
                 inbounds: Array.from(selectedInbounds),
                 includeQwdtt,
                 includeAwg,
-                includeOlcrtc
+                includeOlcrtc,
+                includeAnytls
             }
         })
     }
@@ -335,7 +338,8 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
                                     selectedInbounds.size === 0 &&
                                     !includeQwdtt &&
                                     !includeAwg &&
-                                    !includeOlcrtc
+                                    !includeOlcrtc &&
+                                    !includeAnytls
                                 }
                                 loading={isUpdatingInternalSquad}
                                 onClick={handleUpdateInternalSquad}
@@ -384,6 +388,19 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
                                 </Group>
                             }
                             onChange={(event) => setIncludeOlcrtc(event.currentTarget.checked)}
+                        />
+                        <Checkbox
+                            checked={includeAnytls}
+                            description={t(
+                                'internal-squads.drawer.widget.include-anytls-description'
+                            )}
+                            label={
+                                <Group component="span" gap={6} wrap="nowrap">
+                                    <AnytlsIcon size={16} />
+                                    {t('internal-squads.drawer.widget.include-anytls')}
+                                </Group>
+                            }
+                            onChange={(event) => setIncludeAnytls(event.currentTarget.checked)}
                         />
                     </Stack>
                 </Paper>

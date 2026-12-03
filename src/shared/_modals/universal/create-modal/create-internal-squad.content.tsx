@@ -8,7 +8,7 @@ import { showModal } from '@shared/_modals/show-modal'
 import { queryClient } from '@shared/api'
 import { useCreateInternalSquad } from '@shared/api/hooks/internal-squads/internal-squads.mutation.hooks'
 import { QueryKeys } from '@shared/api/hooks/keys-factory'
-import { AwgIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
+import { AnytlsIcon, AwgIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
 
 interface IProps {
     onClose: () => void
@@ -26,6 +26,7 @@ export const CreateInternalSquadContent = (props: IProps) => {
     const [includeQwdtt, setIncludeQwdtt] = useState(false)
     const [includeAwg, setIncludeAwg] = useState(false)
     const [includeOlcrtc, setIncludeOlcrtc] = useState(false)
+    const [includeAnytls, setIncludeAnytls] = useState(false)
 
     const nameField = useField<CreateInternalSquadCommand.RequestBody['name']>({
         initialValue: '',
@@ -65,7 +66,8 @@ export const CreateInternalSquadContent = (props: IProps) => {
                         inbounds: [],
                         includeQwdtt,
                         includeAwg,
-                        includeOlcrtc
+                        includeOlcrtc,
+                        includeAnytls
                     }
                 })
             }}
@@ -110,6 +112,17 @@ export const CreateInternalSquadContent = (props: IProps) => {
                         </Group>
                     }
                     onChange={(event) => setIncludeOlcrtc(event.currentTarget.checked)}
+                />
+                <Checkbox
+                    checked={includeAnytls}
+                    description={t('internal-squads.drawer.widget.include-anytls-description')}
+                    label={
+                        <Group component="span" gap={6} wrap="nowrap">
+                            <AnytlsIcon size={16} />
+                            {t('internal-squads.drawer.widget.include-anytls')}
+                        </Group>
+                    }
+                    onChange={(event) => setIncludeAnytls(event.currentTarget.checked)}
                 />
                 <Group justify="flex-end">
                     <Button color="gray" onClick={onClose} variant="soft">

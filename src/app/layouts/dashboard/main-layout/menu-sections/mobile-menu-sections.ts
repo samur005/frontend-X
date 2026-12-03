@@ -28,6 +28,7 @@ import {
 import { ROUTES } from '@shared/constants'
 import { Logo } from '@shared/ui'
 import {
+    AnytlsIcon,
     AwgIcon,
     OlcrtcIcon,
     MihomoLogo,
@@ -152,6 +153,12 @@ export const useMobileMenuSections = (): MenuItem[] => {
                     href: ROUTES.DASHBOARD.MANAGEMENT.OLCRTC,
                     icon: OlcrtcIcon,
                     id: 'olcrtc'
+                },
+                {
+                    name: t('constants.anytls'),
+                    href: ROUTES.DASHBOARD.MANAGEMENT.ANYTLS,
+                    icon: AnytlsIcon,
+                    id: 'anytls'
                 }
             ]
         },
