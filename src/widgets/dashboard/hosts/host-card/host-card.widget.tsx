@@ -42,7 +42,7 @@ import { showModal } from '@shared/_modals/show-modal'
 import { hostKindOf } from '@shared/api/hosts-contract'
 import { ROUTES } from '@shared/constants'
 import { useIsMobile } from '@shared/hooks'
-import { AnytlsIcon, AwgIcon, OlcrtcIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
+import { AnytlsIcon, AwgIcon, NaiveIcon, OlcrtcIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 import { SingleRowOverflowList } from '@shared/ui/single-row-overflow-list'
 import { resolveCountryCode } from '@shared/utils/misc/resolve-country-code'
@@ -86,30 +86,36 @@ export function HostCardWidget(props: IProps) {
 
     // Remnawave-X: qWDTT / AWG / olcRTC / AnyTLS hosts have no inbound and are bound to one node.
     const hostKind = hostKindOf(
-        item as { isAnytls?: boolean; isAwg?: boolean; isOlcrtc?: boolean; isQwdtt?: boolean }
+        item as { isAnytls?: boolean; isAwg?: boolean; isNaive?: boolean; isOlcrtc?: boolean; isQwdtt?: boolean }
     )
     const isSidecarHost = hostKind !== 'xray'
     const sidecarNodeName = isSidecarHost
         ? (nodesByUuid.get(item.nodes?.[0] ?? '')?.name ?? '—')
         : ''
     const sidecarLabel =
-        hostKind === 'anytls'
-            ? 'AnyTLS'
-            : hostKind === 'olcrtc'
-              ? 'olcRTC'
-              : hostKind === 'awg'
-                ? 'AWG'
-                : 'qWDTT'
+        hostKind === 'naive'
+            ? 'Naive'
+            : hostKind === 'anytls'
+              ? 'AnyTLS'
+              : hostKind === 'olcrtc'
+                ? 'olcRTC'
+                : hostKind === 'awg'
+                  ? 'AWG'
+                  : 'qWDTT'
     const sidecarColor =
-        hostKind === 'anytls'
-            ? 'indigo'
-            : hostKind === 'olcrtc'
-              ? 'grape'
-              : hostKind === 'awg'
-                ? 'orange'
-                : 'teal'
+        hostKind === 'naive'
+            ? 'cyan'
+            : hostKind === 'anytls'
+              ? 'indigo'
+              : hostKind === 'olcrtc'
+                ? 'grape'
+                : hostKind === 'awg'
+                  ? 'orange'
+                  : 'teal'
     const hostTypeIcon =
-        hostKind === 'anytls' ? (
+        hostKind === 'naive' ? (
+            <NaiveIcon size={12} />
+        ) : hostKind === 'anytls' ? (
             <AnytlsIcon size={12} />
         ) : hostKind === 'olcrtc' ? (
             <OlcrtcIcon size={12} />

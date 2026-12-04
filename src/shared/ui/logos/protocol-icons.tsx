@@ -97,3 +97,18 @@ export function AnytlsIcon(props: IProtocolIconProps) {
         </ProtocolIconBase>
     )
 }
+
+/**
+ * NaiveProxy: a simple padlock with a "N" or rounded shield, representing the
+ * naiveproxy protocol (HTTPS CONNECT + padding).
+ */
+export function NaiveIcon(props: IProtocolIconProps) {
+    return (
+        <ProtocolIconBase {...props}>
+            <rect height="9" rx="2" width="11" x="6.5" y="11" />
+            <path d="M9 11v-3a3 3 0 0 1 6 0v3" />
+            <path d="M12 15v1.5" />
+            <path d="M12 6.5v2" />
+        </ProtocolIconBase>
+    )
+}
