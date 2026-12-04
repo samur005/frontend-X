@@ -31,7 +31,8 @@
     "http-stats": "Статистика HTTP",
     "quick-launcher": "Лаунчер",
     "olcrtc": "olcRTC",
-    "anytls": "AnyTLS"
+    "anytls": "AnyTLS",
+    "naive": "naive"
   },
   "common": {
     "action": {
@@ -868,7 +869,9 @@
         "include-olcrtc": "Добавить olcRTC",
         "include-olcrtc-description": "Участники сквада получат ссылки olcRTC (olcrtc://). Если опция включена хотя бы в одном скваде, ссылки получат только участники таких сквадов. Каждый olcRTC-хост по-прежнему можно ограничить конкретными сквадами.",
         "include-anytls": "Включить AnyTLS",
-        "include-anytls-description": "Участники сквада получают пароль AnyTLS и ссылки anytls:// на всех нодах с сервером AnyTLS. Это не Xray-инбаунд."
+        "include-anytls-description": "Участники сквада получают пароль AnyTLS и ссылки anytls:// на всех нодах с сервером AnyTLS. Это не Xray-инбаунд.",
+        "include-naive": "Добавить naive",
+        "include-naive-description": "Включить naive хосты этого сквада в подписку"
       }
     }
   },
@@ -2433,5 +2436,95 @@
       "awg-qr-too-long": "Конфиг слишком длинный для QR-кода. Скачайте файл .conf.",
       "awg-error": "Не удалось загрузить конфиги AmneziaWG."
     }
+  },
+  "naive": {
+    "page": {
+      "component": {
+        "sidecar-egress-title": "naive sidecar",
+        "sidecar-egress-body": "naive — второй инбаунд того же официального sing-box sidecar, что и AnyTLS. Порт 443 зарезервирован для Xray.",
+        "settings": "Настройки",
+        "enabled": "Включено",
+        "remark": "Примечание",
+        "default-port": "Порт по умолчанию",
+        "default-port-description": "По умолчанию 56012. 443 запрещён.",
+        "port-error-range": "Порт должен быть 1-65535",
+        "port-error-xray": "443 зарезервирован для Xray",
+        "default-network": "Сеть",
+        "quic-cc": "QUIC congestion control",
+        "default-sni": "SNI по умолчанию",
+        "sni-description": "Server Name Indication для TLS",
+        "default-insecure": "Разрешить insecure",
+        "insecure-description": "Пропустить проверку сертификата (self-signed)",
+        "save-and-sync": "Сохранить и синхронизировать",
+        "reconcile-sidecars": "Пересоздать sidecars",
+        "state-enabled": "Включено",
+        "state-disabled": "Выключено",
+        "status-line": "{{instances}} инстансов, {{users}} пользователей",
+        "instances": "Инстансы",
+        "instances-count": "{{count}} инстансов на {{nodes}} нодах",
+        "no-instances": "Инстансов пока нет",
+        "users": "Пользователи",
+        "users-count": "{{count}} пользователей",
+        "add-server": "Добавить сервер",
+        "edit-server": "Изменить сервер",
+        "remove-server": "Удалить сервер",
+        "remove-server-confirm": "Удалить naive сервер с {{node}}?",
+        "node": "Нода",
+        "server": "Сервер",
+        "servers": "Серверы",
+        "no-server": "Нет сервера",
+        "listen-port": "Порт",
+        "endpoint": "Endpoint",
+        "sni": "SNI",
+        "inherit": "наследовать",
+        "cert-source": "Источник сертификата",
+        "auto-cert-hint": "Auto ищет сертификат на ноде (certbot, acme.sh, Caddy, nginx).",
+        "user-access": "Доступ пользователей",
+        "username": "Юзернейм",
+        "username-placeholder": "username",
+        "grant-access": "Выдать доступ",
+        "grant-needs-server": "Сначала добавьте сервер",
+        "loading-users": "Загрузка...",
+        "no-users": "Пользователей нет",
+        "user": "Пользователь",
+        "status": "Статус",
+        "access-manual": "вручную",
+        "access-squad": "сквад",
+        "rotate-password": "Сменить пароль",
+        "rotate-password-confirm": "Сменить пароль для {{username}}?",
+        "revoke": "Отозвать",
+        "revoke-confirm": "Отозвать доступ у {{username}}?",
+        "show-links": "Показать ссылки",
+        "links-for": "Ссылки для {{username}}",
+        "loading-links": "Загрузка ссылок...",
+        "no-links": "Ссылок нет",
+        "toast-success": "Готово",
+        "toast-settings-saved": "Настройки сохранены",
+        "toast-update-title": "Ошибка обновления",
+        "toast-request-failed": "Запрос не удался",
+        "toast-instance-saved": "Инстанс сохранён",
+        "toast-instance-removed": "Инстанс удалён",
+        "toast-user-updated": "Пользователь обновлён",
+        "toast-access-revoked": "Доступ отозван",
+        "toast-sidecars-reconciled": "Sidecars пересозданы",
+        "toast-reconcile-title": "Ошибка пересоздания"
+      }
+    }
+  },
+  "naive-host": {
+    "node": "Нода",
+    "node-description": "Нода с naive listener (sing-box sidecar)",
+    "no-server-suffix": "нет сервера",
+    "warning-disabled": "naive выключен",
+    "warning-no-server": "На этой ноде нет naive сервера",
+    "warning-private-address": "Адрес приватный/локальный",
+    "warning-no-peer": "Не удалось определить peer",
+    "warning-port-443": "Порт 443 зарезервирован для Xray",
+    "peer-ok": "Peer: {{endpoint}} ({{source}})",
+    "source-host": "хост",
+    "source-instance": "инстанс",
+    "source-node": "нода",
+    "port-mismatch": "Порт хоста ({{port}}) не совпадает с listen ({{listenPort}})",
+    "address-order": "Адрес: host → instance endpoint → node address"
   }
 }

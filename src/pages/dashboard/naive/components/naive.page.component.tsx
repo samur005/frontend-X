@@ -35,7 +35,7 @@ import {
 } from '@shared/api/hooks'
 import { useIsMobile } from '@shared/hooks'
 import { LoadingScreen, Page, PageHeaderShared } from '@shared/ui'
-import { AnytlsIcon } from '@shared/ui/logos'
+import { NaiveIcon } from '@shared/ui/logos'
 
 import { NaiveInstancesCard } from './naive-instances.card'
 import { NaiveUsersCard } from './naive-users.card'
@@ -59,7 +59,7 @@ export const NaivePageComponent = () => {
 
     return (
         <Page title={t('constants.naive')}>
-            <PageHeaderShared icon={<AnytlsIcon size={24} />} title={t('constants.naive')} />
+            <PageHeaderShared icon={<NaiveIcon size={24} />} title={t('constants.naive')} />
             <Stack gap="md">
                 <Alert color="blue" title={t('naive.page.component.sidecar-egress-title')}>
                     {t('naive.page.component.sidecar-egress-body')}

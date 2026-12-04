@@ -97,3 +97,20 @@ export function AnytlsIcon(props: IProtocolIconProps) {
         </ProtocolIconBase>
     )
 }
+
+/**
+ * naive: a browser window with a forward arrow, standing for the naive proxy
+ * that tunnels HTTPS/QUIC traffic as ordinary web requests.
+ */
+export function NaiveIcon(props: IProtocolIconProps) {
+    return (
+        <ProtocolIconBase {...props}>
+            <rect height="14" rx="2" width="18" x="3" y="5" />
+            <path d="M3 9h18" />
+            <circle cx="6.5" cy="7" r="0.5" fill="currentColor" />
+            <circle cx="9" cy="7" r="0.5" fill="currentColor" />
+            <path d="M8 13l3 3l3 -3" />
+            <path d="M11 10v6" />
+        </ProtocolIconBase>
+    )
+}
