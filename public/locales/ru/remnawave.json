@@ -2525,6 +2525,7 @@
     "source-instance": "инстанс",
     "source-node": "нода",
     "port-mismatch": "Порт хоста ({{port}}) не совпадает с listen ({{listenPort}})",
-    "address-order": "Адрес: host → instance endpoint → node address"
+    "address-order": "Адрес: host → instance endpoint → node address",
+    "type-naive": "naive"
   }
 }
