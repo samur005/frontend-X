@@ -85,7 +85,22 @@
         "sni": "SNI",
         "inherit": "inherit",
         "cert-source": "Certificate source",
-        "auto-cert-hint": "Auto finds a certificate on the node (certbot, acme.sh, Caddy, nginx)."
+        "auto-cert-hint": "Auto finds a certificate on the node (certbot, acme.sh, Caddy, nginx).",
+        "user-access": "User access",
+        "username": "Username",
+        "username-placeholder": "panel username",
+        "grant-access": "Grant access",
+        "grant-needs-server": "Add a server first",
+        "loading-users": "Loading...",
+        "no-users": "No users",
+        "user": "User",
+        "status": "Status",
+        "access-manual": "manual",
+        "access-squad": "squad",
+        "rotate-password": "Rotate password",
+        "rotate-password-confirm": "Rotate password for {{username}}?",
+        "revoke": "Revoke",
+        "revoke-confirm": "Revoke naive access for {{username}}?"
       }
     }
   },
