@@ -117,8 +117,7 @@ export const CreateInternalSquadContent = (props: IProps) => {
                     onChange={(event) => setIncludeOlcrtc(event.currentTarget.checked)}
                 />
                 <Checkbox
-                    checked={includeAnytls,
-                        includeNaive}
+                    checked={includeAnytls}
                     description={t('internal-squads.drawer.widget.include-anytls-description')}
                     label={
                         <Group component="span" gap={6} wrap="nowrap">
@@ -128,18 +127,17 @@ export const CreateInternalSquadContent = (props: IProps) => {
                     }
                     onChange={(event) => setIncludeAnytls(event.currentTarget.checked)}
                 />
-                    />
-                    <Switch
+                <Checkbox
                     checked={includeNaive}
                     description={t('internal-squads.drawer.widget.include-naive-description')}
                     label={
-                        <Group gap="xs">
+                        <Group component="span" gap={6} wrap="nowrap">
                             <AnytlsIcon size={16} />
                             {t('internal-squads.drawer.widget.include-naive')}
                         </Group>
                     }
                     onChange={(event) => setIncludeNaive(event.currentTarget.checked)}
-                
+                />
                 <Group justify="flex-end">
                     <Button color="gray" onClick={onClose} variant="soft">
                         {t('common.action.cancel')}
