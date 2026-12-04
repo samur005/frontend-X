@@ -1922,6 +1922,7 @@
   "qwdtt": {
     "page": {
       "component": {
+        "hashes-missing-title": "В ссылках qWDTT нет VK-хешей",
         "sidecar-egress-title": "Выход через сайдкар",
         "sidecar-egress-body": "qWDTT работает отдельным процессом на назначенных нодах. Трафик клиента уходит с ноды через нативный NAT сайдкара, а не через Xray. Существующие инбаунды Xray не меняются.",
         "settings": "Настройки",

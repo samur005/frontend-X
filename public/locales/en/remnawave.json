@@ -1922,6 +1922,7 @@
   "qwdtt": {
     "page": {
       "component": {
+        "hashes-missing-title": "No VK hashes in qWDTT links",
         "sidecar-egress-title": "Sidecar egress",
         "sidecar-egress-body": "qWDTT runs as a separate process on assigned nodes. Client traffic leaves the node through the sidecar native NAT, not through Xray. Existing Xray inbounds are unchanged.",
         "settings": "Settings",
