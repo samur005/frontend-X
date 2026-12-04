@@ -28,7 +28,7 @@ import { NAIVE_DEFAULT_PORT } from '@shared/api/naive-contract'
 import { AWG_DEFAULT_PORT } from '@shared/api/awg-contract'
 import { useIsMobile } from '@shared/hooks'
 import { DrawerFooter } from '@shared/ui/drawer-footer'
-import { AnytlsIcon, AwgIcon, OlcrtcIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
+import { AnytlsIcon, AwgIcon, NaiveIcon, OlcrtcIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
 import { TemplateInfoPopoverShared } from '@shared/ui/popovers'
 import { PopoverWithInfoShared } from '@shared/ui/popovers/popover-with-info'
 import { SectionCard } from '@shared/ui/section-card'
@@ -494,7 +494,7 @@ export const BaseHostForm = <
                                             ,
                                             {
                                                 label: (
-                                                    <HostTypeLabel icon={<AnytlsIcon size={14} />}>
+                                                    <HostTypeLabel icon={<NaiveIcon size={14} />}>
                                                         {t('naive-host.type-naive')}
                                                     </HostTypeLabel>
                                                 ),
