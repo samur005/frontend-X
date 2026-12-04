@@ -17,7 +17,7 @@ import { modals } from '@mantine/modals'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TbKey, TbLink, TbTrash, TbUsers } from 'react-icons/tb'
-import { QRCodeSVG } from 'qrcode.react'
+import { QrCodeBuilder } from '@shared/ui/qr-code-builder'
 
 import { TNaiveUser, TNaiveUserLink } from '@shared/api/naive-contract'
 import { useDeleteNaiveUser, useGetNaiveUserLink, useUpsertNaiveUser } from '@shared/api/hooks'
@@ -156,7 +156,7 @@ export function NaiveUsersCard(props: IProps) {
                                         </Table.Td>
                                         <Table.Td>
                                             <Group gap="xs" justify="flex-end" wrap="nowrap">
-                                                <Tooltip label={t('naive.page.component.show-links')}>
+                                                <Tooltip label={t('naive.page.component.show-links' as never)}>
                                                     <ActionIcon
                                                         onClick={() => setLinksUser(user)}
                                                         variant="subtle"
@@ -216,14 +216,14 @@ function NaiveLinksModal(props: { onClose: () => void; user: TNaiveUser }) {
             onClose={onClose}
             opened
             size="md"
-            title={t('naive.page.component.links-for', { username: user.username })}
+            title={t('naive.page.component.links-for' as never, { username: user.username })}
         >
             <Stack gap="md">
                 {isLoading ? (
-                    <Text size="sm">{t('naive.page.component.loading-links')}</Text>
+                    <Text size="sm">{t('naive.page.component.loading-links' as never)}</Text>
                 ) : links.length === 0 ? (
                     <Text c="dimmed" size="sm">
-                        {t('naive.page.component.no-links')}
+                        {t('naive.page.component.no-links' as never)}
                     </Text>
                 ) : (
                     links.map((link) => (
@@ -231,9 +231,7 @@ function NaiveLinksModal(props: { onClose: () => void; user: TNaiveUser }) {
                             <Text fw={500} size="sm">
                                 {link.remark} — {link.server}:{link.port}
                             </Text>
-                            <Group justify="center">
-                                <QRCodeSVG size={160} value={link.uri} />
-                            </Group>
+                            <QrCodeBuilder data={link.uri} title={link.remark} />
                             <TextInput
                                 readOnly
                                 styles={{ input: { fontFamily: 'monospace', fontSize: 12 } }}
