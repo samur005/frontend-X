@@ -26,8 +26,7 @@ export const CreateInternalSquadContent = (props: IProps) => {
     const [includeQwdtt, setIncludeQwdtt] = useState(false)
     const [includeAwg, setIncludeAwg] = useState(false)
     const [includeOlcrtc, setIncludeOlcrtc] = useState(false)
-    const [includeAnytls,
-                        includeNaive, setIncludeAnytls] = useState(false)
+    const [includeAnytls, setIncludeAnytls] = useState(false)
     const [includeNaive, setIncludeNaive] = useState(false)
 
     const nameField = useField<CreateInternalSquadCommand.RequestBody['name']>({
