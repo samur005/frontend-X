@@ -939,7 +939,9 @@
         "include-olcrtc": "Include olcRTC",
         "include-olcrtc-description": "Members of this squad get olcRTC (olcrtc://) links. Once this is enabled on any squad, only members of such squads receive links. Each olcRTC host can still be limited to specific squads.",
         "include-anytls": "Include AnyTLS",
-        "include-anytls-description": "Members of this squad get an AnyTLS password and anytls:// links on every node with an AnyTLS server. This is not an Xray inbound."
+        "include-anytls-description": "Members of this squad get an AnyTLS password and anytls:// links on every node with an AnyTLS server. This is not an Xray inbound.",
+        "include-naive": "Include naive",
+        "include-naive-description": "Squad members get naive access automatically"
       }
     }
   },
@@ -2504,5 +2506,22 @@
       "awg-qr-too-long": "This config is too long for a QR code. Download the .conf file instead.",
       "awg-error": "Could not load AmneziaWG configs."
     }
+  },
+  "naive-host": {
+    "type-naive": "naive",
+    "node": "Node",
+    "node-description": "The node with a naive listener",
+    "no-server-suffix": "no server",
+    "warning-disabled": "naive is disabled",
+    "warning-no-server": "This node has no naive server",
+    "warning-private-address": "Address looks private",
+    "warning-no-peer": "No public address for links",
+    "warning-port-443": "Port 443 is reserved for Xray",
+    "peer-ok": "Links will use {{endpoint}} ({{source}})",
+    "source-host": "host address",
+    "source-endpoint": "endpoint",
+    "source-node": "node address",
+    "port-mismatch": "Host port {{port}} differs from listener {{listenPort}}",
+    "address-order": "Address order: host address, then endpoint, then node address"
   }
 }
