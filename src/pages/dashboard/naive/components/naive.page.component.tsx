@@ -28,7 +28,6 @@ import {
 import {
     naiveQueryKeys,
     useGetNaive,
-    useGetNaiveNodeStatus,
     useGetNaiveUsers,
     useGetNodes,
     useRestartNaive,
@@ -38,19 +37,19 @@ import { useIsMobile } from '@shared/hooks'
 import { LoadingScreen, Page, PageHeaderShared } from '@shared/ui'
 import { AnytlsIcon } from '@shared/ui/logos'
 
+import { NaiveInstancesCard } from './naive-instances.card'
+
 export const NaivePageComponent = () => {
     const { t } = useTranslation()
     const queryClient = useQueryClient()
     const { data: view, isLoading: isViewLoading, refetch: refetchView } = useGetNaive()
     const { data: users, refetch: refetchUsers } = useGetNaiveUsers()
     const { data: nodes } = useGetNodes()
-    const { data: nodeStatus, refetch: refetchNodeStatus } = useGetNaiveNodeStatus()
 
     const invalidate = async () => {
         await queryClient.invalidateQueries({ queryKey: naiveQueryKeys._def })
         await refetchView()
         await refetchUsers()
-        await refetchNodeStatus()
     }
 
     if (isViewLoading || !view) {
@@ -69,31 +68,11 @@ export const NaivePageComponent = () => {
                     onInvalidate={invalidate}
                     view={view}
                 />
-                <Card padding="md" radius="md" withBorder>
-                    <Stack gap="xs">
-                        <Title order={5}>{t('naive.page.component.instances')}</Title>
-                        <Text c="dimmed" size="sm">
-                            {t('naive.page.component.instances-count', {
-                                count: view.instances.length,
-                                nodes: nodes?.length ?? 0
-                            })}
-                        </Text>
-                        {view.instances.map((instance) => (
-                            <Group key={instance.uuid} justify="space-between">
-                                <Text size="sm">
-                                    {instance.nodeName} — {instance.listen}:{instance.listenPort} (
-                                    {instance.network || 'both'})
-                                </Text>
-                                <Badge variant="light">{instance.users} users</Badge>
-                            </Group>
-                        ))}
-                        {view.instances.length === 0 && (
-                            <Text c="dimmed" size="sm">
-                                {t('naive.page.component.no-instances')}
-                            </Text>
-                        )}
-                    </Stack>
-                </Card>
+                <NaiveInstancesCard
+                    nodes={nodes ?? []}
+                    onInvalidate={invalidate}
+                    view={view}
+                />
                 <Card padding="md" radius="md" withBorder>
                     <Stack gap="xs">
                         <Title order={5}>{t('naive.page.component.users')}</Title>
