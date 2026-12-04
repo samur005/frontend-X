@@ -24,6 +24,7 @@ interface IProps {
     handleRemoveFromUsers: (internalSquadUuid: string, internalSquadName: string) => void
     internalSquad: GetInternalSquadsCommand.Response['response']['internalSquads'][number] & {
         includeAnytls?: boolean
+        includeNaive?: boolean
         includeAwg?: boolean
         includeOlcrtc?: boolean
         includeQwdtt?: boolean
@@ -145,6 +146,17 @@ export function InternalSquadCardWidget(props: IProps) {
                                             variant="soft"
                                         >
                                             {t('constants.anytls')}
+                                        </Badge>
+                                    </Tooltip>
+                                ) : null}
+                                {internalSquad.includeNaive ? (
+                                    <Tooltip label={t('internal-squads.drawer.widget.include-naive')}>
+                                        <Badge
+                                            color="cyan"
+                                            leftSection={<AnytlsIcon size={16} />}
+                                            variant="light"
+                                        >
+                                            {t('constants.naive')}
                                         </Badge>
                                     </Tooltip>
                                 ) : null}

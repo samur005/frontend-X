@@ -26,7 +26,9 @@ export const CreateInternalSquadContent = (props: IProps) => {
     const [includeQwdtt, setIncludeQwdtt] = useState(false)
     const [includeAwg, setIncludeAwg] = useState(false)
     const [includeOlcrtc, setIncludeOlcrtc] = useState(false)
-    const [includeAnytls, setIncludeAnytls] = useState(false)
+    const [includeAnytls,
+                        includeNaive, setIncludeAnytls] = useState(false)
+    const [includeNaive, setIncludeNaive] = useState(false)
 
     const nameField = useField<CreateInternalSquadCommand.RequestBody['name']>({
         initialValue: '',
@@ -67,7 +69,8 @@ export const CreateInternalSquadContent = (props: IProps) => {
                         includeQwdtt,
                         includeAwg,
                         includeOlcrtc,
-                        includeAnytls
+                        includeAnytls,
+                        includeNaive
                     }
                 })
             }}
@@ -114,7 +117,8 @@ export const CreateInternalSquadContent = (props: IProps) => {
                     onChange={(event) => setIncludeOlcrtc(event.currentTarget.checked)}
                 />
                 <Checkbox
-                    checked={includeAnytls}
+                    checked={includeAnytls,
+                        includeNaive}
                     description={t('internal-squads.drawer.widget.include-anytls-description')}
                     label={
                         <Group component="span" gap={6} wrap="nowrap">
@@ -124,6 +128,18 @@ export const CreateInternalSquadContent = (props: IProps) => {
                     }
                     onChange={(event) => setIncludeAnytls(event.currentTarget.checked)}
                 />
+                    />
+                    <Switch
+                    checked={includeNaive}
+                    description={t('internal-squads.drawer.widget.include-naive-description')}
+                    label={
+                        <Group gap="xs">
+                            <AnytlsIcon size={16} />
+                            {t('internal-squads.drawer.widget.include-naive')}
+                        </Group>
+                    }
+                    onChange={(event) => setIncludeNaive(event.currentTarget.checked)}
+                
                 <Group justify="flex-end">
                     <Button color="gray" onClick={onClose} variant="soft">
                         {t('common.action.cancel')}

@@ -24,6 +24,7 @@ import { HiQuestionMarkCircle } from 'react-icons/hi'
 import { PiFloppyDiskDuotone } from 'react-icons/pi'
 
 import { ANYTLS_DEFAULT_PORT } from '@shared/api/anytls-contract'
+import { NAIVE_DEFAULT_PORT } from '@shared/api/naive-contract'
 import { AWG_DEFAULT_PORT } from '@shared/api/awg-contract'
 import { useIsMobile } from '@shared/hooks'
 import { DrawerFooter } from '@shared/ui/drawer-footer'
@@ -33,6 +34,7 @@ import { PopoverWithInfoShared } from '@shared/ui/popovers/popover-with-info'
 import { SectionCard } from '@shared/ui/section-card'
 
 import { AnytlsHostSection } from './anytls/anytls-host-section'
+import { NaiveHostSection } from './naive/naive-host-section'
 import { AwgHostSection } from './awg/awg-host-section'
 import { HostVisibility } from './host-visibility'
 import { IProps } from './interfaces'
@@ -150,10 +152,13 @@ export const BaseHostForm = <
     const [isAwg, setIsAwg] = useState(() => Boolean(anyForm.getValues().isAwg))
     const [isOlcrtc, setIsOlcrtc] = useState(() => Boolean(anyForm.getValues().isOlcrtc))
     const [isAnytls, setIsAnytls] = useState(() => Boolean(anyForm.getValues().isAnytls))
-    const isSidecar = isQwdtt || isAwg || isOlcrtc || isAnytls
-    const hostKind = isAnytls
-        ? 'anytls'
-        : isOlcrtc
+    const [isNaive, setIsNaive] = useState(() => Boolean(anyForm.getValues().isNaive))
+    const isSidecar = isQwdtt || isAwg || isOlcrtc || isAnytls || isNaive
+    const hostKind = isNaive
+        ? 'naive'
+        : isAnytls
+          ? 'anytls'
+          : isOlcrtc
           ? 'olcrtc'
           : isAwg
             ? 'awg'
@@ -174,6 +179,7 @@ export const BaseHostForm = <
     form.watch('isAwg' as never, ({ value }: { value: unknown }) => setIsAwg(Boolean(value)))
     form.watch('isOlcrtc' as never, ({ value }: { value: unknown }) => setIsOlcrtc(Boolean(value)))
     form.watch('isAnytls' as never, ({ value }: { value: unknown }) => setIsAnytls(Boolean(value)))
+    form.watch('isNaive' as never, ({ value }: { value: unknown }) => setIsNaive(Boolean(value)))
     form.watch('address' as never, ({ value }: { value: unknown }) =>
         setQwdttAddress(value as string | undefined)
     )
@@ -193,16 +199,18 @@ export const BaseHostForm = <
 
     const switchHostType = (value: string) => {
         const values = anyForm.getValues()
-        if (value === 'qwdtt' || value === 'awg' || value === 'olcrtc' || value === 'anytls') {
+        if (value === 'qwdtt' || value === 'awg' || value === 'olcrtc' || value === 'anytls' || value === 'naive') {
             const wasSidecar =
                 Boolean(values.isQwdtt) ||
                 Boolean(values.isAwg) ||
                 Boolean(values.isOlcrtc) ||
-                Boolean(values.isAnytls)
+                Boolean(values.isAnytls) ||
+                Boolean(values.isNaive)
             anyForm.setFieldValue('isQwdtt', value === 'qwdtt')
             anyForm.setFieldValue('isAwg', value === 'awg')
             anyForm.setFieldValue('isOlcrtc', value === 'olcrtc')
             anyForm.setFieldValue('isAnytls', value === 'anytls')
+            anyForm.setFieldValue('isNaive', value === 'naive')
             anyForm.setFieldValue('inbound', undefined)
             const currentNodes = (values.nodes as string[] | undefined) ?? []
             anyForm.setFieldValue('nodes', currentNodes.slice(0, 1))
@@ -213,7 +221,9 @@ export const BaseHostForm = <
                     ? AWG_DEFAULT_PORT
                     : value === 'anytls'
                       ? ANYTLS_DEFAULT_PORT
-                      : value === 'olcrtc'
+                      : value === 'naive'
+                        ? NAIVE_DEFAULT_PORT
+                        : value === 'olcrtc'
                         ? 443
                         : 56000
             if (
@@ -222,6 +232,7 @@ export const BaseHostForm = <
                 values.port === 56000 ||
                 values.port === AWG_DEFAULT_PORT ||
                 values.port === ANYTLS_DEFAULT_PORT ||
+                values.port === NAIVE_DEFAULT_PORT ||
                 value === 'olcrtc'
             ) {
                 anyForm.setFieldValue('port', defaultPort)
@@ -231,12 +242,13 @@ export const BaseHostForm = <
             anyForm.setFieldValue('isAwg', false)
             anyForm.setFieldValue('isOlcrtc', false)
             anyForm.setFieldValue('isAnytls', false)
+            anyForm.setFieldValue('isNaive', false)
             anyForm.setFieldValue('inbound', {
                 configProfileUuid: '',
                 configProfileInboundUuid: ''
             })
         }
-        markDirty('isQwdtt', 'isAwg', 'isOlcrtc', 'isAnytls', 'inbound', 'nodes', 'port')
+        markDirty('isQwdtt', 'isAwg', 'isOlcrtc', 'isAnytls', 'isNaive', 'inbound', 'nodes', 'port')
     }
 
     const selectQwdttNode = (nodeUuid: null | string) => {
@@ -479,6 +491,15 @@ export const BaseHostForm = <
                                                 ),
                                                 value: 'anytls'
                                             }
+                                            ,
+                                            {
+                                                label: (
+                                                    <HostTypeLabel icon={<AnytlsIcon size={14} />}>
+                                                        {t('naive-host.type-naive')}
+                                                    </HostTypeLabel>
+                                                ),
+                                                value: 'naive'
+                                            }
                                         ]}
                                         fullWidth
                                         onChange={switchHostType}
@@ -510,6 +531,17 @@ export const BaseHostForm = <
 
                                     {isAnytls && (
                                         <AnytlsHostSection
+                                            address={qwdttAddress}
+                                            error={form.errors.nodes ?? null}
+                                            nodes={nodes}
+                                            onNodeChange={selectQwdttNode}
+                                            port={qwdttPort}
+                                            selectedNodeUuid={qwdttNode}
+                                        />
+                                    )}
+
+                                    {isNaive && (
+                                        <NaiveHostSection
                                             address={qwdttAddress}
                                             error={form.errors.nodes ?? null}
                                             nodes={nodes}
