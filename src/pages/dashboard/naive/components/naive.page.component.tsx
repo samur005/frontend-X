@@ -2,7 +2,6 @@ import {
     Alert,
     Badge,
     Button,
-    Card,
     Group,
     NumberInput,
     Select,
@@ -11,7 +10,8 @@ import {
     Switch,
     Text,
     TextInput,
-    Title
+    Title,
+    Card
 } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -38,12 +38,13 @@ import { LoadingScreen, Page, PageHeaderShared } from '@shared/ui'
 import { AnytlsIcon } from '@shared/ui/logos'
 
 import { NaiveInstancesCard } from './naive-instances.card'
+import { NaiveUsersCard } from './naive-users.card'
 
 export const NaivePageComponent = () => {
     const { t } = useTranslation()
     const queryClient = useQueryClient()
     const { data: view, isLoading: isViewLoading, refetch: refetchView } = useGetNaive()
-    const { data: users, refetch: refetchUsers } = useGetNaiveUsers()
+    const { data: users, isLoading: isUsersLoading, refetch: refetchUsers } = useGetNaiveUsers()
     const { data: nodes } = useGetNodes()
 
     const invalidate = async () => {
@@ -73,14 +74,12 @@ export const NaivePageComponent = () => {
                     onInvalidate={invalidate}
                     view={view}
                 />
-                <Card padding="md" radius="md" withBorder>
-                    <Stack gap="xs">
-                        <Title order={5}>{t('naive.page.component.users')}</Title>
-                        <Text c="dimmed" size="sm">
-                            {t('naive.page.component.users-count', { count: users?.length ?? 0 })}
-                        </Text>
-                    </Stack>
-                </Card>
+                <NaiveUsersCard
+                    hasInstances={view.instances.length > 0}
+                    loading={isUsersLoading}
+                    onInvalidate={invalidate}
+                    users={users ?? []}
+                />
             </Stack>
         </Page>
     )
