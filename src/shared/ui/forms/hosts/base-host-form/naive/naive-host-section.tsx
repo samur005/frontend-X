@@ -62,7 +62,7 @@ export function NaiveHostSection(props: IProps) {
         resolved?.source === 'host'
             ? t('naive-host.source-host')
             : resolved?.source === 'instance'
-              ? t('naive-host.source-instance')
+              ? t('naive-host.source-endpoint')
               : t('naive-host.source-node')
 
     return (
