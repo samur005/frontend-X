@@ -94,7 +94,7 @@ export const InternalSquadCardShared = memo((props: IProps) => {
                             {t('constants.anytls')}
                         </Badge>
                     ) : null}
-                    {internalSquad.includeNaive ? (
+                    {(internalSquad as { includeNaive?: boolean }).includeNaive ? (
                         <Badge
                             color="teal"
                             leftSection={<NaiveIcon size={14} />}
