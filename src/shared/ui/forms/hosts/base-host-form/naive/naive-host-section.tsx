@@ -58,6 +58,13 @@ export function NaiveHostSection(props: IProps) {
     }
     const portMismatch = !!(instance && port && port > 0 && port !== instance.listenPort)
 
+    const sourceLabel =
+        resolved?.source === 'host'
+            ? t('naive-host.source-host')
+            : resolved?.source === 'instance'
+              ? t('naive-host.source-instance')
+              : t('naive-host.source-node')
+
     return (
         <Stack gap="xs">
             <Select
@@ -90,7 +97,7 @@ export function NaiveHostSection(props: IProps) {
                     <Text size="sm">
                         {t('naive-host.peer-ok', {
                             endpoint: `${resolved.server}:${resolved.port}`,
-                            source: t(`naive-host.source-${resolved.source}`)
+                            source: sourceLabel
                         })}
                     </Text>
                 </Alert>
