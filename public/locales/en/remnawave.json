@@ -71,7 +71,21 @@
         "toast-user-updated": "User updated",
         "toast-access-revoked": "Access revoked",
         "toast-sidecars-reconciled": "Sidecars reconciled",
-        "toast-reconcile-title": "Reconcile failed"
+        "toast-reconcile-title": "Reconcile failed",
+        "add-server": "Add server",
+        "edit-server": "Edit server",
+        "remove-server": "Remove server",
+        "remove-server-confirm": "Remove naive server from {{node}}?",
+        "node": "Node",
+        "server": "Server",
+        "servers": "Servers",
+        "no-server": "No server",
+        "listen-port": "Listen port",
+        "endpoint": "Endpoint",
+        "sni": "SNI",
+        "inherit": "inherit",
+        "cert-source": "Certificate source",
+        "auto-cert-hint": "Auto finds a certificate on the node (certbot, acme.sh, Caddy, nginx)."
       }
     }
   },
