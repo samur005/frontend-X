@@ -108,7 +108,6 @@ export const useMobileMenuSections = (): MenuItem[] => {
                             icon: TbPackage,
                             id: 'node-plugins'
                         },
-
                         {
                             name: t('constants.nodes-statistics'),
                             href: ROUTES.DASHBOARD.MANAGEMENT.NODES_STATS,
@@ -129,7 +128,6 @@ export const useMobileMenuSections = (): MenuItem[] => {
                         }
                     ]
                 },
-
                 {
                     name: t('constants.remnawave-settings'),
                     href: ROUTES.DASHBOARD.MANAGEMENT.REMNAWAVE_SETTINGS,
@@ -159,6 +157,12 @@ export const useMobileMenuSections = (): MenuItem[] => {
                     href: ROUTES.DASHBOARD.MANAGEMENT.ANYTLS,
                     icon: AnytlsIcon,
                     id: 'anytls'
+                },
+                {
+                    name: t('constants.naive'),
+                    href: ROUTES.DASHBOARD.MANAGEMENT.NAIVE,
+                    icon: AnytlsIcon,
+                    id: 'naive'
                 }
             ]
         },

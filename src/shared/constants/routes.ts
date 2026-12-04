@@ -28,6 +28,7 @@ export const ROUTES = {
             AWG: '/dashboard/management/awg',
             OLCRTC: '/dashboard/management/olcrtc',
             ANYTLS: '/dashboard/management/anytls',
+            NAIVE: '/dashboard/management/naive',
             NODE_PLUGINS: {
                 ROOT: '/dashboard/management/plugins',
                 NODE_PLUGIN_BY_UUID: '/dashboard/management/plugins/:uuid'

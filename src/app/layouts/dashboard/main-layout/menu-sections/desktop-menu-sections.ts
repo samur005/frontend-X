@@ -290,6 +290,12 @@ export const useDesktopMenuSections = (): MenuItem[] => {
                         href: ROUTES.DASHBOARD.MANAGEMENT.ANYTLS,
                         icon: AnytlsIcon,
                         id: 'anytls'
+                    },
+                    {
+                        name: t('constants.naive'),
+                        href: ROUTES.DASHBOARD.MANAGEMENT.NAIVE,
+                        icon: AnytlsIcon,
+                        id: 'naive'
                     }
                 ]
             }
