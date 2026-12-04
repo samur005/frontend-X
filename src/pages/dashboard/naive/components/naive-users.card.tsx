@@ -4,6 +4,7 @@ import {
     Button,
     Card,
     Group,
+    Modal,
     Stack,
     Switch,
     Table,
@@ -15,10 +16,11 @@ import {
 import { modals } from '@mantine/modals'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TbKey, TbTrash, TbUsers } from 'react-icons/tb'
+import { TbKey, TbLink, TbTrash, TbUsers } from 'react-icons/tb'
+import { QRCodeSVG } from 'qrcode.react'
 
-import { TNaiveUser } from '@shared/api/naive-contract'
-import { useDeleteNaiveUser, useUpsertNaiveUser } from '@shared/api/hooks'
+import { TNaiveUser, TNaiveUserLink } from '@shared/api/naive-contract'
+import { useDeleteNaiveUser, useGetNaiveUserLink, useUpsertNaiveUser } from '@shared/api/hooks'
 import { useIsMobile } from '@shared/hooks'
 
 interface IProps {
@@ -35,6 +37,7 @@ export function NaiveUsersCard(props: IProps) {
     const { mutateAsync: upsertUser, isPending: isUpdatingUser } = useUpsertNaiveUser()
     const { mutateAsync: deleteUser, isPending: isDeletingUser } = useDeleteNaiveUser()
     const [username, setUsername] = useState('')
+    const [linksUser, setLinksUser] = useState<TNaiveUser | null>(null)
 
     const confirmRotate = (user: TNaiveUser) =>
         modals.openConfirmModal({
@@ -153,6 +156,14 @@ export function NaiveUsersCard(props: IProps) {
                                         </Table.Td>
                                         <Table.Td>
                                             <Group gap="xs" justify="flex-end" wrap="nowrap">
+                                                <Tooltip label={t('naive.page.component.show-links')}>
+                                                    <ActionIcon
+                                                        onClick={() => setLinksUser(user)}
+                                                        variant="subtle"
+                                                    >
+                                                        <TbLink size={16} />
+                                                    </ActionIcon>
+                                                </Tooltip>
                                                 <Tooltip label={t('naive.page.component.rotate-password')}>
                                                     <ActionIcon
                                                         loading={isUpdatingUser}
@@ -181,6 +192,57 @@ export function NaiveUsersCard(props: IProps) {
                     </Table.ScrollContainer>
                 )}
             </Stack>
+            {linksUser && (
+                <NaiveLinksModal
+                    onClose={() => setLinksUser(null)}
+                    user={linksUser}
+                />
+            )}
         </Card>
+    )
+}
+
+function NaiveLinksModal(props: { onClose: () => void; user: TNaiveUser }) {
+    const { onClose, user } = props
+    const { t } = useTranslation()
+    const { data, isLoading } = useGetNaiveUserLink({
+        route: { userId: String(user.userId) }
+    })
+    const links: TNaiveUserLink[] = data?.links ?? []
+
+    return (
+        <Modal
+            centered
+            onClose={onClose}
+            opened
+            size="md"
+            title={t('naive.page.component.links-for', { username: user.username })}
+        >
+            <Stack gap="md">
+                {isLoading ? (
+                    <Text size="sm">{t('naive.page.component.loading-links')}</Text>
+                ) : links.length === 0 ? (
+                    <Text c="dimmed" size="sm">
+                        {t('naive.page.component.no-links')}
+                    </Text>
+                ) : (
+                    links.map((link) => (
+                        <Stack key={link.uri} gap="xs">
+                            <Text fw={500} size="sm">
+                                {link.remark} — {link.server}:{link.port}
+                            </Text>
+                            <Group justify="center">
+                                <QRCodeSVG size={160} value={link.uri} />
+                            </Group>
+                            <TextInput
+                                readOnly
+                                styles={{ input: { fontFamily: 'monospace', fontSize: 12 } }}
+                                value={link.uri}
+                            />
+                        </Stack>
+                    ))
+                )}
+            </Stack>
+        </Modal>
     )
 }
