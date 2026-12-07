@@ -24,8 +24,8 @@ import { HiQuestionMarkCircle } from 'react-icons/hi'
 import { PiFloppyDiskDuotone } from 'react-icons/pi'
 
 import { ANYTLS_DEFAULT_PORT } from '@shared/api/anytls-contract'
-import { NAIVE_DEFAULT_PORT } from '@shared/api/naive-contract'
 import { AWG_DEFAULT_PORT } from '@shared/api/awg-contract'
+import { NAIVE_DEFAULT_PORT } from '@shared/api/naive-contract'
 import { useIsMobile } from '@shared/hooks'
 import { DrawerFooter } from '@shared/ui/drawer-footer'
 import { AnytlsIcon, AwgIcon, NaiveIcon, OlcrtcIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
@@ -34,11 +34,11 @@ import { PopoverWithInfoShared } from '@shared/ui/popovers/popover-with-info'
 import { SectionCard } from '@shared/ui/section-card'
 
 import { AnytlsHostSection } from './anytls/anytls-host-section'
-import { NaiveHostSection } from './naive/naive-host-section'
 import { AwgHostSection } from './awg/awg-host-section'
 import { HostVisibility } from './host-visibility'
 import { IProps } from './interfaces'
 import { getHostJsonFields } from './json-fields'
+import { NaiveHostSection } from './naive/naive-host-section'
 import { OlcrtcHostSection } from './olcrtc/olcrtc-host-section'
 import {
     HostFormDataProvider,
@@ -82,6 +82,8 @@ const QWDTT_HIDDEN_HOST_OPTIONS = ['nodes']
 const ANYTLS_HIDDEN_HOST_OPTIONS = AWG_HIDDEN_HOST_OPTIONS
 /** olcRTC hosts only carry a name and squads: the client joins the call room. */
 const OLCRTC_HIDDEN_HOST_OPTIONS = AWG_HIDDEN_HOST_OPTIONS
+/** naive hosts are naive+https:// links: TLS comes from the naive server settings. */
+const NAIVE_HIDDEN_HOST_OPTIONS = AWG_HIDDEN_HOST_OPTIONS
 const NO_HIDDEN_HOST_OPTIONS: string[] = []
 
 function HostTypeLabel(props: { children: React.ReactNode; icon: React.ReactNode }) {
@@ -159,12 +161,12 @@ export const BaseHostForm = <
         : isAnytls
           ? 'anytls'
           : isOlcrtc
-          ? 'olcrtc'
-          : isAwg
-            ? 'awg'
-            : isQwdtt
-              ? 'qwdtt'
-              : 'xray'
+            ? 'olcrtc'
+            : isAwg
+              ? 'awg'
+              : isQwdtt
+                ? 'qwdtt'
+                : 'xray'
     const [qwdttNode, setQwdttNode] = useState<null | string>(() => {
         const current = anyForm.getValues().nodes as string[] | undefined
         return current && current.length > 0 ? current[0] : null
@@ -199,7 +201,13 @@ export const BaseHostForm = <
 
     const switchHostType = (value: string) => {
         const values = anyForm.getValues()
-        if (value === 'qwdtt' || value === 'awg' || value === 'olcrtc' || value === 'anytls' || value === 'naive') {
+        if (
+            value === 'qwdtt' ||
+            value === 'awg' ||
+            value === 'olcrtc' ||
+            value === 'anytls' ||
+            value === 'naive'
+        ) {
             const wasSidecar =
                 Boolean(values.isQwdtt) ||
                 Boolean(values.isAwg) ||
@@ -224,8 +232,8 @@ export const BaseHostForm = <
                       : value === 'naive'
                         ? NAIVE_DEFAULT_PORT
                         : value === 'olcrtc'
-                        ? 443
-                        : 56000
+                          ? 443
+                          : 56000
             if (
                 !values.port ||
                 !wasSidecar ||
@@ -305,6 +313,7 @@ export const BaseHostForm = <
             isAwg: false,
             isOlcrtc: false,
             isAnytls: false,
+            isNaive: false,
             inbound: {
                 configProfileInboundUuid: inbound,
                 configProfileUuid
@@ -422,15 +431,17 @@ export const BaseHostForm = <
                 <HostOptionsProvider
                     form={form}
                     hideFields={
-                        isAnytls
-                            ? ANYTLS_HIDDEN_HOST_OPTIONS
-                            : isOlcrtc
-                              ? OLCRTC_HIDDEN_HOST_OPTIONS
-                              : isAwg
-                                ? AWG_HIDDEN_HOST_OPTIONS
-                                : isQwdtt
-                                  ? QWDTT_HIDDEN_HOST_OPTIONS
-                                  : NO_HIDDEN_HOST_OPTIONS
+                        isNaive
+                            ? NAIVE_HIDDEN_HOST_OPTIONS
+                            : isAnytls
+                              ? ANYTLS_HIDDEN_HOST_OPTIONS
+                              : isOlcrtc
+                                ? OLCRTC_HIDDEN_HOST_OPTIONS
+                                : isAwg
+                                  ? AWG_HIDDEN_HOST_OPTIONS
+                                  : isQwdtt
+                                    ? QWDTT_HIDDEN_HOST_OPTIONS
+                                    : NO_HIDDEN_HOST_OPTIONS
                     }
                     isBulkEdit={isBulkEdit}
                 >
@@ -490,8 +501,7 @@ export const BaseHostForm = <
                                                     </HostTypeLabel>
                                                 ),
                                                 value: 'anytls'
-                                            }
-                                            ,
+                                            },
                                             {
                                                 label: (
                                                     <HostTypeLabel icon={<NaiveIcon size={14} />}>
@@ -612,9 +622,11 @@ export const BaseHostForm = <
                                                     ? t('awg-host.address-placeholder')
                                                     : isAnytls
                                                       ? t('anytls-host.address-placeholder')
-                                                      : isQwdtt
-                                                        ? t('qwdtt-host.address-placeholder')
-                                                        : 'example.com'
+                                                      : isNaive
+                                                        ? t('naive-host.address-placeholder')
+                                                        : isQwdtt
+                                                          ? t('qwdtt-host.address-placeholder')
+                                                          : 'example.com'
                                             }
                                             required={!removeRequiredFields && !isSidecar}
                                             rightSection={patternHoverCard(true, true, true)}
@@ -654,9 +666,11 @@ export const BaseHostForm = <
                                                     ? String(AWG_DEFAULT_PORT)
                                                     : isAnytls
                                                       ? String(ANYTLS_DEFAULT_PORT)
-                                                      : isQwdtt
-                                                        ? '56000'
-                                                        : '443'
+                                                      : isNaive
+                                                        ? String(NAIVE_DEFAULT_PORT)
+                                                        : isQwdtt
+                                                          ? '56000'
+                                                          : '443'
                                             }
                                             required={!removeRequiredFields}
                                             w="30%"

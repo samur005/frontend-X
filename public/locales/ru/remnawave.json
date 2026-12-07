@@ -867,14 +867,14 @@
         "selected-inbounds": "Выбрано инбаундов: {{count}}",
         "include-qwdtt": "Добавить qWDTT",
         "include-qwdtt-description": "Участники сквада получат qWDTT в подписке. Это не инбаунд Xray.",
-        "include-awg": "Включить AmneziaWG (AWG)",
+        "include-awg": "Добавить AmneziaWG (AWG)",
         "include-awg-description": "Участники сквада получают AmneziaWG (vpn:// и .conf) на всех нодах с сервером AWG. Это не Xray-инбаунд.",
         "include-olcrtc": "Добавить olcRTC",
         "include-olcrtc-description": "Участники сквада получат ссылки olcRTC (olcrtc://). Если опция включена хотя бы в одном скваде, ссылки получат только участники таких сквадов. Каждый olcRTC-хост по-прежнему можно ограничить конкретными сквадами.",
-        "include-anytls": "Включить AnyTLS",
+        "include-anytls": "Добавить AnyTLS",
         "include-anytls-description": "Участники сквада получают пароль AnyTLS и ссылки anytls:// на всех нодах с сервером AnyTLS. Это не Xray-инбаунд.",
-        "include-naive": "Добавить naive",
-        "include-naive-description": "Включить naive хосты этого сквада в подписку"
+        "include-naive": "Добавить NaiveProxy",
+        "include-naive-description": "Участники сквада получают пароль naive и ссылки naive+https:// на каждой ноде с сервером naive. Это не инбаунд Xray."
       }
     }
   },
@@ -2531,6 +2531,8 @@
     "port-mismatch": "Порт хоста {{port}} отличается от порта сервера {{listenPort}}. Используйте его, только если нода пробрасывает {{port}} на {{listenPort}}.",
     "address-order": "Адрес клиента: адрес и порт этого хоста. Если адрес пуст, берётся публичный адрес сервера, затем публичный адрес ноды. Приватный адрес не используется никогда.",
     "type-naive": "NaiveProxy",
-    "source-endpoint": "адрес сервера"
+    "source-endpoint": "адрес сервера",
+    "node-required": "Выберите ровно одну ноду (локацию) для хоста naive.",
+    "address-placeholder": "пусто — адрес сервера или ноды"
   }
 }
