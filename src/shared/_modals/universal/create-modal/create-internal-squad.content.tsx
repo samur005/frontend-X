@@ -8,7 +8,7 @@ import { showModal } from '@shared/_modals/show-modal'
 import { queryClient } from '@shared/api'
 import { useCreateInternalSquad } from '@shared/api/hooks/internal-squads/internal-squads.mutation.hooks'
 import { QueryKeys } from '@shared/api/hooks/keys-factory'
-import { AnytlsIcon, AwgIcon, NaiveIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
+import { AnytlsIcon, AwgIcon, MieruIcon, NaiveIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
 
 interface IProps {
     onClose: () => void
@@ -28,6 +28,7 @@ export const CreateInternalSquadContent = (props: IProps) => {
     const [includeOlcrtc, setIncludeOlcrtc] = useState(false)
     const [includeAnytls, setIncludeAnytls] = useState(false)
     const [includeNaive, setIncludeNaive] = useState(false)
+    const [includeMieru, setIncludeMieru] = useState(false)
 
     const nameField = useField<CreateInternalSquadCommand.RequestBody['name']>({
         initialValue: '',
@@ -69,7 +70,8 @@ export const CreateInternalSquadContent = (props: IProps) => {
                         includeAwg,
                         includeOlcrtc,
                         includeAnytls,
-                        includeNaive
+                        includeNaive,
+                        includeMieru
                     }
                 })
             }}
@@ -136,6 +138,17 @@ export const CreateInternalSquadContent = (props: IProps) => {
                         </Group>
                     }
                     onChange={(event) => setIncludeNaive(event.currentTarget.checked)}
+                />
+                <Checkbox
+                    checked={includeMieru}
+                    description={t('internal-squads.drawer.widget.include-mieru-description')}
+                    label={
+                        <Group component="span" gap={6} wrap="nowrap">
+                            <MieruIcon size={16} />
+                            {t('internal-squads.drawer.widget.include-mieru')}
+                        </Group>
+                    }
+                    onChange={(event) => setIncludeMieru(event.currentTarget.checked)}
                 />
                 <Group justify="flex-end">
                     <Button color="gray" onClick={onClose} variant="soft">

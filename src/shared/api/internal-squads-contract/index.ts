@@ -6,13 +6,14 @@ import {
 } from '@remnawave/backend-contract'
 import { z } from 'zod'
 
-// Remnawave-X: squad flags for the qWDTT, AWG, olcRTC, AnyTLS and naive sidecars (not Xray inbounds).
+// Remnawave-X: squad flags for the qWDTT, AWG, olcRTC, AnyTLS, naive and mieru sidecars (not Xray inbounds).
 const includeQwdttRequest = {
     includeQwdtt: z.boolean().optional(),
     includeAwg: z.boolean().optional(),
     includeOlcrtc: z.boolean().optional(),
     includeAnytls: z.boolean().optional(),
-    includeNaive: z.boolean().optional()
+    includeNaive: z.boolean().optional(),
+    includeMieru: z.boolean().optional()
 }
 
 const includeQwdttResponse = {
@@ -20,7 +21,8 @@ const includeQwdttResponse = {
     includeAwg: z.boolean().default(false),
     includeOlcrtc: z.boolean().default(false),
     includeAnytls: z.boolean().default(false),
-    includeNaive: z.boolean().default(false)
+    includeNaive: z.boolean().default(false),
+    includeMieru: z.boolean().default(false)
 }
 
 export const CreateInternalSquadRequestBodySchema =

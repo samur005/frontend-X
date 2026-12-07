@@ -66,6 +66,7 @@ export const CreateHostDrawer = NiceModal.create(() => {
             isOlcrtc: false,
             isAnytls: false,
             isNaive: false,
+            isMieru: false,
             inbound: {
                 configProfileUuid: '',
                 configProfileInboundUuid: ''
@@ -105,6 +106,7 @@ export const CreateHostDrawer = NiceModal.create(() => {
                     isOlcrtc: sidecarKind === 'olcrtc',
                     isAnytls: sidecarKind === 'anytls',
                     isNaive: sidecarKind === 'naive',
+                    isMieru: sidecarKind === 'mieru',
                     address: (values.address ?? '').trim(),
                     // olcRTC clients join the call room; the port is not used.
                     port: values.isOlcrtc ? values.port || 443 : values.port,

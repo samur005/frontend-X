@@ -42,7 +42,15 @@ import { showModal } from '@shared/_modals/show-modal'
 import { hostKindOf } from '@shared/api/hosts-contract'
 import { ROUTES } from '@shared/constants'
 import { useIsMobile } from '@shared/hooks'
-import { AnytlsIcon, AwgIcon, NaiveIcon, OlcrtcIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
+import {
+    AnytlsIcon,
+    AwgIcon,
+    MieruIcon,
+    NaiveIcon,
+    OlcrtcIcon,
+    QwdttIcon,
+    XrayLogo
+} from '@shared/ui/logos'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 import { SingleRowOverflowList } from '@shared/ui/single-row-overflow-list'
 import { resolveCountryCode } from '@shared/utils/misc/resolve-country-code'
@@ -84,36 +92,49 @@ export function HostCardWidget(props: IProps) {
         (configProfile) => configProfile.uuid === item.inbound.configProfileUuid
     )
 
-    // Remnawave-X: qWDTT / AWG / olcRTC / AnyTLS hosts have no inbound and are bound to one node.
+    // Remnawave-X: qWDTT / AWG / olcRTC / AnyTLS / naive / mieru hosts have no inbound and are bound to one node.
     const hostKind = hostKindOf(
-        item as { isAnytls?: boolean; isAwg?: boolean; isNaive?: boolean; isOlcrtc?: boolean; isQwdtt?: boolean }
+        item as {
+            isAnytls?: boolean
+            isAwg?: boolean
+            isMieru?: boolean
+            isNaive?: boolean
+            isOlcrtc?: boolean
+            isQwdtt?: boolean
+        }
     )
     const isSidecarHost = hostKind !== 'xray'
     const sidecarNodeName = isSidecarHost
         ? (nodesByUuid.get(item.nodes?.[0] ?? '')?.name ?? '—')
         : ''
     const sidecarLabel =
-        hostKind === 'naive'
-            ? 'Naive'
-            : hostKind === 'anytls'
-              ? 'AnyTLS'
-              : hostKind === 'olcrtc'
-                ? 'olcRTC'
-                : hostKind === 'awg'
-                  ? 'AWG'
-                  : 'qWDTT'
+        hostKind === 'mieru'
+            ? 'mieru'
+            : hostKind === 'naive'
+              ? 'NaiveProxy'
+              : hostKind === 'anytls'
+                ? 'AnyTLS'
+                : hostKind === 'olcrtc'
+                  ? 'olcRTC'
+                  : hostKind === 'awg'
+                    ? 'AWG'
+                    : 'qWDTT'
     const sidecarColor =
-        hostKind === 'naive'
-            ? 'cyan'
-            : hostKind === 'anytls'
-              ? 'indigo'
-              : hostKind === 'olcrtc'
-                ? 'grape'
-                : hostKind === 'awg'
-                  ? 'orange'
-                  : 'teal'
+        hostKind === 'mieru'
+            ? 'lime'
+            : hostKind === 'naive'
+              ? 'cyan'
+              : hostKind === 'anytls'
+                ? 'indigo'
+                : hostKind === 'olcrtc'
+                  ? 'grape'
+                  : hostKind === 'awg'
+                    ? 'orange'
+                    : 'teal'
     const hostTypeIcon =
-        hostKind === 'naive' ? (
+        hostKind === 'mieru' ? (
+            <MieruIcon size={12} />
+        ) : hostKind === 'naive' ? (
             <NaiveIcon size={12} />
         ) : hostKind === 'anytls' ? (
             <AnytlsIcon size={12} />

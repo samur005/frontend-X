@@ -14,7 +14,7 @@ import {
 import { showModal } from '@shared/_modals/show-modal'
 import { WithDndSortable } from '@shared/hocs/with-dnd-sortable'
 import { EntityCardShared } from '@shared/ui/entity-card'
-import { AnytlsIcon, AwgIcon, NaiveIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
+import { AnytlsIcon, AwgIcon, MieruIcon, NaiveIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
 import { formatInt } from '@shared/utils/misc'
 
 interface IProps {
@@ -24,6 +24,7 @@ interface IProps {
     handleRemoveFromUsers: (internalSquadUuid: string, internalSquadName: string) => void
     internalSquad: GetInternalSquadsCommand.Response['response']['internalSquads'][number] & {
         includeAnytls?: boolean
+        includeMieru?: boolean
         includeNaive?: boolean
         includeAwg?: boolean
         includeOlcrtc?: boolean
@@ -160,6 +161,20 @@ export function InternalSquadCardWidget(props: IProps) {
                                             variant="soft"
                                         >
                                             {t('constants.naive')}
+                                        </Badge>
+                                    </Tooltip>
+                                ) : null}
+                                {internalSquad.includeMieru ? (
+                                    <Tooltip
+                                        label={t('internal-squads.drawer.widget.include-mieru')}
+                                    >
+                                        <Badge
+                                            color="lime"
+                                            leftSection={<MieruIcon size={16} />}
+                                            size="lg"
+                                            variant="soft"
+                                        >
+                                            {t('constants.mieru')}
                                         </Badge>
                                     </Tooltip>
                                 ) : null}

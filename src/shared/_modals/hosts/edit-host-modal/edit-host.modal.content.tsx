@@ -80,6 +80,7 @@ export const EditHostDrawerContent = (props: IProps) => {
                 isOlcrtc: host.isOlcrtc,
                 isAnytls: host.isAnytls,
                 isNaive: host.isNaive,
+                isMieru: host.isMieru,
                 inbound:
                     hostKindOf(host) !== 'xray'
                         ? undefined

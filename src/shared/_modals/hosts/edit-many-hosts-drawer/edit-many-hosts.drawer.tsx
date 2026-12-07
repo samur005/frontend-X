@@ -132,22 +132,25 @@ export const EditManyHostsDrawer = NiceModal.create((props: IProps) => {
         const dirty = dirtyValues as typeof dirtyValues & {
             isAnytls?: boolean
             isAwg?: boolean
+            isMieru?: boolean
             isNaive?: boolean
             isOlcrtc?: boolean
             isQwdtt?: boolean
         }
         const sidecarKind =
-            dirty.isNaive === true
-                ? 'naive'
-                : dirty.isAnytls === true
-                  ? 'anytls'
-                  : dirty.isOlcrtc === true
-                    ? 'olcrtc'
-                    : dirty.isAwg === true
-                      ? 'awg'
-                      : dirty.isQwdtt === true
-                        ? 'qwdtt'
-                        : null
+            dirty.isMieru === true
+                ? 'mieru'
+                : dirty.isNaive === true
+                  ? 'naive'
+                  : dirty.isAnytls === true
+                    ? 'anytls'
+                    : dirty.isOlcrtc === true
+                      ? 'olcrtc'
+                      : dirty.isAwg === true
+                        ? 'awg'
+                        : dirty.isQwdtt === true
+                          ? 'qwdtt'
+                          : null
 
         if (sidecarKind) {
             const nextNodes = (dirtyValues.nodes ?? values.nodes) as string[] | undefined
@@ -177,7 +180,8 @@ export const EditManyHostsDrawer = NiceModal.create((props: IProps) => {
                 dirty.isAwg === false ||
                 dirty.isOlcrtc === false ||
                 dirty.isAnytls === false ||
-                dirty.isNaive === false)
+                dirty.isNaive === false ||
+                dirty.isMieru === false)
         ) {
             const inbound = (dirtyValues.inbound ?? values.inbound) as
                 | { configProfileInboundUuid?: string; configProfileUuid?: string }
