@@ -2531,6 +2531,7 @@
     "source-node": "node address",
     "port-mismatch": "Host port {{port}} differs from listener {{listenPort}}",
     "address-order": "Address order: host address, then endpoint, then node address",
-    "node-required": "Choose exactly one node (location) for a naive host."
+    "node-required": "Choose exactly one node (location) for a naive host.",
+    "address-placeholder": "empty — server endpoint or node address"
   }
 }
