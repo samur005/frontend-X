@@ -35,7 +35,7 @@ import { OPEN_ENTITY } from '@shared/constants'
 import { ConfigProfileCardShared } from '@shared/ui/config-profiles/config-profile-card/config-profile-card.shared'
 import { VirtualizedFlatInboundsListShared } from '@shared/ui/config-profiles/virtualized-flat-inbounds-list/virtualized-flat-inbounds-list.shared'
 import { LoaderModalShared } from '@shared/ui/loader-modal'
-import { AnytlsIcon, AwgIcon, NaiveIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
+import { AnytlsIcon, AwgIcon, MieruIcon, NaiveIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 import { formatInt } from '@shared/utils/misc'
 
@@ -82,6 +82,7 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
     const [includeOlcrtc, setIncludeOlcrtc] = useState(Boolean(internalSquad?.includeOlcrtc))
     const [includeAnytls, setIncludeAnytls] = useState(Boolean(internalSquad?.includeAnytls))
     const [includeNaive, setIncludeNaive] = useState(Boolean(internalSquad?.includeNaive))
+    const [includeMieru, setIncludeMieru] = useState(Boolean(internalSquad?.includeMieru))
 
     const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set([]))
     const [activeTab, setActiveTab] = useState<string>('profiles')
@@ -196,6 +197,7 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
             setIncludeOlcrtc(Boolean(internalSquad.includeOlcrtc))
             setIncludeAnytls(Boolean(internalSquad.includeAnytls))
             setIncludeNaive(Boolean(internalSquad.includeNaive))
+            setIncludeMieru(Boolean(internalSquad.includeMieru))
         }
     }, [internalSquad])
 
@@ -227,7 +229,8 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
                 includeAwg,
                 includeOlcrtc,
                 includeAnytls,
-                includeNaive
+                includeNaive,
+                includeMieru
             }
         })
     }
@@ -343,7 +346,8 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
                                     !includeAwg &&
                                     !includeOlcrtc &&
                                     !includeAnytls &&
-                                    !includeNaive
+                                    !includeNaive &&
+                                    !includeMieru
                                 }
                                 loading={isUpdatingInternalSquad}
                                 onClick={handleUpdateInternalSquad}
@@ -418,6 +422,19 @@ export const InternalSquadsInboundsDrawer = NiceModal.create((props: IProps) => 
                                 </Group>
                             }
                             onChange={(event) => setIncludeNaive(event.currentTarget.checked)}
+                        />
+                        <Checkbox
+                            checked={includeMieru}
+                            description={t(
+                                'internal-squads.drawer.widget.include-mieru-description'
+                            )}
+                            label={
+                                <Group component="span" gap={6} wrap="nowrap">
+                                    <MieruIcon size={16} />
+                                    {t('internal-squads.drawer.widget.include-mieru')}
+                                </Group>
+                            }
+                            onChange={(event) => setIncludeMieru(event.currentTarget.checked)}
                         />
                     </Stack>
                 </Paper>

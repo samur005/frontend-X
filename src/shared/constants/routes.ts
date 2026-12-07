@@ -29,6 +29,7 @@ export const ROUTES = {
             OLCRTC: '/dashboard/management/olcrtc',
             ANYTLS: '/dashboard/management/anytls',
             NAIVE: '/dashboard/management/naive',
+            MIERU: '/dashboard/management/mieru',
             NODE_PLUGINS: {
                 ROOT: '/dashboard/management/plugins',
                 NODE_PLUGIN_BY_UUID: '/dashboard/management/plugins/:uuid'

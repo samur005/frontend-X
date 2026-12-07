@@ -5,6 +5,7 @@ export interface IProps {
         | (GetInternalSquadsCommand.Response['response']['internalSquads'][number] & {
               includeAnytls?: boolean
               includeAwg?: boolean
+              includeMieru?: boolean
               includeOlcrtc?: boolean
               includeQwdtt?: boolean
           })

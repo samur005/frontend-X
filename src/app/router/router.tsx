@@ -11,6 +11,7 @@ import { HostsPageConnector } from '@pages/dashboard/hosts/ui/connectors'
 import { HttpStatsPageConnector } from '@pages/dashboard/http-stats/ui/connectors/http-stats.page.connector'
 import { HwidInspectorPageConnector } from '@pages/dashboard/hwid-inspector/ui/connectors'
 import { InternalSquadsPageConnector } from '@pages/dashboard/internal-squads/connectors/internal-squads.page.connector'
+import { MieruPageConnector } from '@pages/dashboard/mieru/connectors'
 import { NaivePageConnector } from '@pages/dashboard/naive/connectors'
 import { NodePluginEditorPageConnector } from '@pages/dashboard/node-plugins/ui/connectors/node-plugin-editor-page.connector'
 import { NodePluginsBasePageConnector } from '@pages/dashboard/node-plugins/ui/connectors/node-plugins-base-page.connector'
@@ -141,6 +142,10 @@ const router = createBrowserRouter(
                         <Route
                             element={<NaivePageConnector />}
                             path={ROUTES.DASHBOARD.MANAGEMENT.NAIVE}
+                        />
+                        <Route
+                            element={<MieruPageConnector />}
+                            path={ROUTES.DASHBOARD.MANAGEMENT.MIERU}
                         />
 
                         <Route path={ROUTES.DASHBOARD.MANAGEMENT.NODE_PLUGINS.ROOT}>

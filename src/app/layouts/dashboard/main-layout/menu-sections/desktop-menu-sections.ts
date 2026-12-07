@@ -26,6 +26,7 @@ import { Logo } from '@shared/ui'
 import {
     AnytlsIcon,
     AwgIcon,
+    MieruIcon,
     NaiveIcon,
     OlcrtcIcon,
     MihomoLogo,
@@ -297,6 +298,12 @@ export const useDesktopMenuSections = (): MenuItem[] => {
                         href: ROUTES.DASHBOARD.MANAGEMENT.NAIVE,
                         icon: NaiveIcon,
                         id: 'naive'
+                    },
+                    {
+                        name: t('constants.mieru'),
+                        href: ROUTES.DASHBOARD.MANAGEMENT.MIERU,
+                        icon: MieruIcon,
+                        id: 'mieru'
                     }
                 ]
             }

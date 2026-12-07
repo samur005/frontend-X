@@ -114,3 +114,22 @@ export function NaiveIcon(props: IProtocolIconProps) {
         </ProtocolIconBase>
     )
 }
+
+/**
+ * mieru: a stack of shuffled packets (the protocol's random padding and
+ * traffic pattern) leaving a box, standing for the mita server.
+ */
+export function MieruIcon(props: IProtocolIconProps) {
+    return (
+        <ProtocolIconBase {...props}>
+            <path d="M4 7h7" />
+            <path d="M4 12h11" />
+            <path d="M4 17h5" />
+            <path d="M14 7h1" />
+            <path d="M18 12h2" />
+            <path d="M12 17h4" />
+            <path d="M18 4l3 3l-3 3" />
+            <path d="M19 14l2 3l-2 3" />
+        </ProtocolIconBase>
+    )
+}

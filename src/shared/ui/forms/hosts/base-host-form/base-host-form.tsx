@@ -25,10 +25,19 @@ import { PiFloppyDiskDuotone } from 'react-icons/pi'
 
 import { ANYTLS_DEFAULT_PORT } from '@shared/api/anytls-contract'
 import { AWG_DEFAULT_PORT } from '@shared/api/awg-contract'
+import { MIERU_DEFAULT_PORT } from '@shared/api/mieru-contract'
 import { NAIVE_DEFAULT_PORT } from '@shared/api/naive-contract'
 import { useIsMobile } from '@shared/hooks'
 import { DrawerFooter } from '@shared/ui/drawer-footer'
-import { AnytlsIcon, AwgIcon, NaiveIcon, OlcrtcIcon, QwdttIcon, XrayLogo } from '@shared/ui/logos'
+import {
+    AnytlsIcon,
+    AwgIcon,
+    MieruIcon,
+    NaiveIcon,
+    OlcrtcIcon,
+    QwdttIcon,
+    XrayLogo
+} from '@shared/ui/logos'
 import { TemplateInfoPopoverShared } from '@shared/ui/popovers'
 import { PopoverWithInfoShared } from '@shared/ui/popovers/popover-with-info'
 import { SectionCard } from '@shared/ui/section-card'
@@ -38,6 +47,7 @@ import { AwgHostSection } from './awg/awg-host-section'
 import { HostVisibility } from './host-visibility'
 import { IProps } from './interfaces'
 import { getHostJsonFields } from './json-fields'
+import { MieruHostSection } from './mieru/mieru-host-section'
 import { NaiveHostSection } from './naive/naive-host-section'
 import { OlcrtcHostSection } from './olcrtc/olcrtc-host-section'
 import {
@@ -84,6 +94,8 @@ const ANYTLS_HIDDEN_HOST_OPTIONS = AWG_HIDDEN_HOST_OPTIONS
 const OLCRTC_HIDDEN_HOST_OPTIONS = AWG_HIDDEN_HOST_OPTIONS
 /** naive hosts are naive+https:// links: TLS comes from the naive server settings. */
 const NAIVE_HIDDEN_HOST_OPTIONS = AWG_HIDDEN_HOST_OPTIONS
+/** mieru hosts are mierus:// links: transport and traffic pattern come from the mieru server. */
+const MIERU_HIDDEN_HOST_OPTIONS = AWG_HIDDEN_HOST_OPTIONS
 const NO_HIDDEN_HOST_OPTIONS: string[] = []
 
 function HostTypeLabel(props: { children: React.ReactNode; icon: React.ReactNode }) {
@@ -155,18 +167,21 @@ export const BaseHostForm = <
     const [isOlcrtc, setIsOlcrtc] = useState(() => Boolean(anyForm.getValues().isOlcrtc))
     const [isAnytls, setIsAnytls] = useState(() => Boolean(anyForm.getValues().isAnytls))
     const [isNaive, setIsNaive] = useState(() => Boolean(anyForm.getValues().isNaive))
-    const isSidecar = isQwdtt || isAwg || isOlcrtc || isAnytls || isNaive
-    const hostKind = isNaive
-        ? 'naive'
-        : isAnytls
-          ? 'anytls'
-          : isOlcrtc
-            ? 'olcrtc'
-            : isAwg
-              ? 'awg'
-              : isQwdtt
-                ? 'qwdtt'
-                : 'xray'
+    const [isMieru, setIsMieru] = useState(() => Boolean(anyForm.getValues().isMieru))
+    const isSidecar = isQwdtt || isAwg || isOlcrtc || isAnytls || isNaive || isMieru
+    const hostKind = isMieru
+        ? 'mieru'
+        : isNaive
+          ? 'naive'
+          : isAnytls
+            ? 'anytls'
+            : isOlcrtc
+              ? 'olcrtc'
+              : isAwg
+                ? 'awg'
+                : isQwdtt
+                  ? 'qwdtt'
+                  : 'xray'
     const [qwdttNode, setQwdttNode] = useState<null | string>(() => {
         const current = anyForm.getValues().nodes as string[] | undefined
         return current && current.length > 0 ? current[0] : null
@@ -182,6 +197,7 @@ export const BaseHostForm = <
     form.watch('isOlcrtc' as never, ({ value }: { value: unknown }) => setIsOlcrtc(Boolean(value)))
     form.watch('isAnytls' as never, ({ value }: { value: unknown }) => setIsAnytls(Boolean(value)))
     form.watch('isNaive' as never, ({ value }: { value: unknown }) => setIsNaive(Boolean(value)))
+    form.watch('isMieru' as never, ({ value }: { value: unknown }) => setIsMieru(Boolean(value)))
     form.watch('address' as never, ({ value }: { value: unknown }) =>
         setQwdttAddress(value as string | undefined)
     )
@@ -206,19 +222,22 @@ export const BaseHostForm = <
             value === 'awg' ||
             value === 'olcrtc' ||
             value === 'anytls' ||
-            value === 'naive'
+            value === 'naive' ||
+            value === 'mieru'
         ) {
             const wasSidecar =
                 Boolean(values.isQwdtt) ||
                 Boolean(values.isAwg) ||
                 Boolean(values.isOlcrtc) ||
                 Boolean(values.isAnytls) ||
-                Boolean(values.isNaive)
+                Boolean(values.isNaive) ||
+                Boolean(values.isMieru)
             anyForm.setFieldValue('isQwdtt', value === 'qwdtt')
             anyForm.setFieldValue('isAwg', value === 'awg')
             anyForm.setFieldValue('isOlcrtc', value === 'olcrtc')
             anyForm.setFieldValue('isAnytls', value === 'anytls')
             anyForm.setFieldValue('isNaive', value === 'naive')
+            anyForm.setFieldValue('isMieru', value === 'mieru')
             anyForm.setFieldValue('inbound', undefined)
             const currentNodes = (values.nodes as string[] | undefined) ?? []
             anyForm.setFieldValue('nodes', currentNodes.slice(0, 1))
@@ -231,9 +250,11 @@ export const BaseHostForm = <
                       ? ANYTLS_DEFAULT_PORT
                       : value === 'naive'
                         ? NAIVE_DEFAULT_PORT
-                        : value === 'olcrtc'
-                          ? 443
-                          : 56000
+                        : value === 'mieru'
+                          ? MIERU_DEFAULT_PORT
+                          : value === 'olcrtc'
+                            ? 443
+                            : 56000
             if (
                 !values.port ||
                 !wasSidecar ||
@@ -241,6 +262,7 @@ export const BaseHostForm = <
                 values.port === AWG_DEFAULT_PORT ||
                 values.port === ANYTLS_DEFAULT_PORT ||
                 values.port === NAIVE_DEFAULT_PORT ||
+                values.port === MIERU_DEFAULT_PORT ||
                 value === 'olcrtc'
             ) {
                 anyForm.setFieldValue('port', defaultPort)
@@ -251,12 +273,23 @@ export const BaseHostForm = <
             anyForm.setFieldValue('isOlcrtc', false)
             anyForm.setFieldValue('isAnytls', false)
             anyForm.setFieldValue('isNaive', false)
+            anyForm.setFieldValue('isMieru', false)
             anyForm.setFieldValue('inbound', {
                 configProfileUuid: '',
                 configProfileInboundUuid: ''
             })
         }
-        markDirty('isQwdtt', 'isAwg', 'isOlcrtc', 'isAnytls', 'isNaive', 'inbound', 'nodes', 'port')
+        markDirty(
+            'isQwdtt',
+            'isAwg',
+            'isOlcrtc',
+            'isAnytls',
+            'isNaive',
+            'isMieru',
+            'inbound',
+            'nodes',
+            'port'
+        )
     }
 
     const selectQwdttNode = (nodeUuid: null | string) => {
@@ -314,6 +347,7 @@ export const BaseHostForm = <
             isOlcrtc: false,
             isAnytls: false,
             isNaive: false,
+            isMieru: false,
             inbound: {
                 configProfileInboundUuid: inbound,
                 configProfileUuid
@@ -431,17 +465,19 @@ export const BaseHostForm = <
                 <HostOptionsProvider
                     form={form}
                     hideFields={
-                        isNaive
-                            ? NAIVE_HIDDEN_HOST_OPTIONS
-                            : isAnytls
-                              ? ANYTLS_HIDDEN_HOST_OPTIONS
-                              : isOlcrtc
-                                ? OLCRTC_HIDDEN_HOST_OPTIONS
-                                : isAwg
-                                  ? AWG_HIDDEN_HOST_OPTIONS
-                                  : isQwdtt
-                                    ? QWDTT_HIDDEN_HOST_OPTIONS
-                                    : NO_HIDDEN_HOST_OPTIONS
+                        isMieru
+                            ? MIERU_HIDDEN_HOST_OPTIONS
+                            : isNaive
+                              ? NAIVE_HIDDEN_HOST_OPTIONS
+                              : isAnytls
+                                ? ANYTLS_HIDDEN_HOST_OPTIONS
+                                : isOlcrtc
+                                  ? OLCRTC_HIDDEN_HOST_OPTIONS
+                                  : isAwg
+                                    ? AWG_HIDDEN_HOST_OPTIONS
+                                    : isQwdtt
+                                      ? QWDTT_HIDDEN_HOST_OPTIONS
+                                      : NO_HIDDEN_HOST_OPTIONS
                     }
                     isBulkEdit={isBulkEdit}
                 >
@@ -509,6 +545,14 @@ export const BaseHostForm = <
                                                     </HostTypeLabel>
                                                 ),
                                                 value: 'naive'
+                                            },
+                                            {
+                                                label: (
+                                                    <HostTypeLabel icon={<MieruIcon size={14} />}>
+                                                        {t('mieru-host.type-mieru')}
+                                                    </HostTypeLabel>
+                                                ),
+                                                value: 'mieru'
                                             }
                                         ]}
                                         fullWidth
@@ -552,6 +596,17 @@ export const BaseHostForm = <
 
                                     {isNaive && (
                                         <NaiveHostSection
+                                            address={qwdttAddress}
+                                            error={form.errors.nodes ?? null}
+                                            nodes={nodes}
+                                            onNodeChange={selectQwdttNode}
+                                            port={qwdttPort}
+                                            selectedNodeUuid={qwdttNode}
+                                        />
+                                    )}
+
+                                    {isMieru && (
+                                        <MieruHostSection
                                             address={qwdttAddress}
                                             error={form.errors.nodes ?? null}
                                             nodes={nodes}
@@ -624,9 +679,11 @@ export const BaseHostForm = <
                                                       ? t('anytls-host.address-placeholder')
                                                       : isNaive
                                                         ? t('naive-host.address-placeholder')
-                                                        : isQwdtt
-                                                          ? t('qwdtt-host.address-placeholder')
-                                                          : 'example.com'
+                                                        : isMieru
+                                                          ? t('mieru-host.address-placeholder')
+                                                          : isQwdtt
+                                                            ? t('qwdtt-host.address-placeholder')
+                                                            : 'example.com'
                                             }
                                             required={!removeRequiredFields && !isSidecar}
                                             rightSection={patternHoverCard(true, true, true)}
@@ -668,9 +725,11 @@ export const BaseHostForm = <
                                                       ? String(ANYTLS_DEFAULT_PORT)
                                                       : isNaive
                                                         ? String(NAIVE_DEFAULT_PORT)
-                                                        : isQwdtt
-                                                          ? '56000'
-                                                          : '443'
+                                                        : isMieru
+                                                          ? String(MIERU_DEFAULT_PORT)
+                                                          : isQwdtt
+                                                            ? '56000'
+                                                            : '443'
                                             }
                                             required={!removeRequiredFields}
                                             w="30%"
