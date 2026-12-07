@@ -32,7 +32,8 @@
     "quick-launcher": "Launcher",
     "olcrtc": "olcRTC",
     "anytls": "AnyTLS",
-    "naive": "naive"
+    "naive": "NaiveProxy",
+    "mieru": "mieru"
   },
   "naive": {
     "page": {
@@ -100,7 +101,11 @@
         "rotate-password": "Rotate password",
         "rotate-password-confirm": "Rotate password for {{username}}?",
         "revoke": "Revoke",
-        "revoke-confirm": "Revoke naive access for {{username}}?"
+        "revoke-confirm": "Revoke naive access for {{username}}?",
+        "show-links": "Show links",
+        "links-for": "Links for {{username}}",
+        "loading-links": "Loading links...",
+        "no-links": "No links yet: add a naive server or host on a node this user can see."
       }
     }
   },
@@ -458,7 +463,9 @@
     "no-bulk-options-description": "Every option you add is applied to all selected hosts. Leave one empty to clear that field on all of them.",
     "bulk-option-will-be-cleared": "Will be cleared on all selected hosts.",
     "leave-field-untouched": "Leave this field untouched",
-    "options": "Options"
+    "options": "Options",
+    "tags-placeholder": "Enter tags (comma, space, semicolon)",
+    "unknown-setting": "Unknown setting"
   },
   "base-node-form": {
     "country": "Country",
@@ -2504,11 +2511,12 @@
       "show-qr": "Show QR code",
       "copy-conf": "Copy config",
       "awg-qr-too-long": "This config is too long for a QR code. Download the .conf file instead.",
-      "awg-error": "Could not load AmneziaWG configs."
+      "awg-error": "Could not load AmneziaWG configs.",
+      "raw-subscription": "Raw subscription"
     }
   },
   "naive-host": {
-    "type-naive": "naive",
+    "type-naive": "NaiveProxy",
     "node": "Node",
     "node-description": "The node with a naive listener",
     "no-server-suffix": "no server",
