@@ -947,8 +947,8 @@
         "include-olcrtc-description": "Members of this squad get olcRTC (olcrtc://) links. Once this is enabled on any squad, only members of such squads receive links. Each olcRTC host can still be limited to specific squads.",
         "include-anytls": "Include AnyTLS",
         "include-anytls-description": "Members of this squad get an AnyTLS password and anytls:// links on every node with an AnyTLS server. This is not an Xray inbound.",
-        "include-naive": "Include naive",
-        "include-naive-description": "Squad members get naive access automatically"
+        "include-naive": "Include NaiveProxy",
+        "include-naive-description": "Members of this squad get a naive password and naive+https:// links on every node with a naive server. This is not an Xray inbound."
       }
     }
   },
@@ -2530,6 +2530,7 @@
     "source-endpoint": "endpoint",
     "source-node": "node address",
     "port-mismatch": "Host port {{port}} differs from listener {{listenPort}}",
-    "address-order": "Address order: host address, then endpoint, then node address"
+    "address-order": "Address order: host address, then endpoint, then node address",
+    "node-required": "Choose exactly one node (location) for a naive host."
   }
 }

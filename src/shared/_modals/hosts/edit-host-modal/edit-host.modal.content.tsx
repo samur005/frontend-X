@@ -13,6 +13,7 @@ import {
     useUpdateHost
 } from '@shared/api/hooks'
 import {
+    hostKindOf,
     THostItem,
     TUpdateHostRequestBody,
     UpdateHostRequestBodySchema
@@ -78,8 +79,9 @@ export const EditHostDrawerContent = (props: IProps) => {
                 isAwg: host.isAwg,
                 isOlcrtc: host.isOlcrtc,
                 isAnytls: host.isAnytls,
+                isNaive: host.isNaive,
                 inbound:
-                    host.isQwdtt || host.isAwg || host.isOlcrtc || host.isAnytls
+                    hostKindOf(host) !== 'xray'
                         ? undefined
                         : {
                               configProfileUuid: host.inbound.configProfileUuid ?? '',
@@ -132,9 +134,7 @@ export const EditHostDrawerContent = (props: IProps) => {
         updateHost({
             variables: {
                 ...rest,
-                ...(values.isQwdtt || values.isAwg || values.isOlcrtc || values.isAnytls
-                    ? {}
-                    : { inbound }),
+                ...(hostKindOf(values) !== 'xray' ? {} : { inbound }),
                 uuid: host.uuid,
                 xhttpExtraParams: parseJsonField(values.xhttpExtraParams),
                 muxParams: parseJsonField(values.muxParams),

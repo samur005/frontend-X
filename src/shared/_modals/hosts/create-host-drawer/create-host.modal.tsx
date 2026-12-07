@@ -18,7 +18,11 @@ import {
     useGetSubscriptionSettings,
     useGetSubscriptionTemplates
 } from '@shared/api/hooks'
-import { CreateHostRequestBodySchema, TCreateHostRequestBody } from '@shared/api/hosts-contract'
+import {
+    CreateHostRequestBodySchema,
+    hostKindOf,
+    TCreateHostRequestBody
+} from '@shared/api/hosts-contract'
 import { LoadingScreen } from '@shared/ui'
 import { BaseHostForm } from '@shared/ui/forms/hosts/base-host-form'
 import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
@@ -61,6 +65,7 @@ export const CreateHostDrawer = NiceModal.create(() => {
             isAwg: false,
             isOlcrtc: false,
             isAnytls: false,
+            isNaive: false,
             inbound: {
                 configProfileUuid: '',
                 configProfileInboundUuid: ''
@@ -89,15 +94,17 @@ export const CreateHostDrawer = NiceModal.create(() => {
     })
 
     const handleSubmit = form.onSubmit(async (values) => {
-        if (values.isQwdtt || values.isAwg || values.isOlcrtc || values.isAnytls) {
+        const sidecarKind = hostKindOf(values)
+        if (sidecarKind !== 'xray') {
             const { inbound: _inbound, ...rest } = values
             createHost({
                 variables: {
                     ...rest,
-                    isQwdtt: !values.isAwg && !values.isOlcrtc && !values.isAnytls,
-                    isAwg: Boolean(values.isAwg) && !values.isOlcrtc && !values.isAnytls,
-                    isOlcrtc: Boolean(values.isOlcrtc) && !values.isAnytls,
-                    isAnytls: Boolean(values.isAnytls),
+                    isQwdtt: sidecarKind === 'qwdtt',
+                    isAwg: sidecarKind === 'awg',
+                    isOlcrtc: sidecarKind === 'olcrtc',
+                    isAnytls: sidecarKind === 'anytls',
+                    isNaive: sidecarKind === 'naive',
                     address: (values.address ?? '').trim(),
                     // olcRTC clients join the call room; the port is not used.
                     port: values.isOlcrtc ? values.port || 443 : values.port,

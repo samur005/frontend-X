@@ -5,7 +5,7 @@ import { PiTag, PiUsers } from 'react-icons/pi'
 import { TbEdit } from 'react-icons/tb'
 
 import { showModal } from '@shared/_modals/show-modal'
-import { AnytlsIcon, AwgIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
+import { AnytlsIcon, AwgIcon, NaiveIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
 import { formatInt } from '@shared/utils/misc'
 
 import classes from './Checkbox.module.css'
@@ -93,6 +93,16 @@ export const InternalSquadCheckboxCard = memo((props: IProps) => {
                             variant="light"
                         >
                             {t('constants.anytls')}
+                        </Badge>
+                    ) : null}
+                    {internalSquad.includeNaive ? (
+                        <Badge
+                            color="cyan"
+                            leftSection={<NaiveIcon size={14} />}
+                            size="md"
+                            variant="light"
+                        >
+                            {t('constants.naive')}
                         </Badge>
                     ) : null}
                     {!hideEditButton && (

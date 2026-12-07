@@ -14,7 +14,7 @@ import {
 import { showModal } from '@shared/_modals/show-modal'
 import { WithDndSortable } from '@shared/hocs/with-dnd-sortable'
 import { EntityCardShared } from '@shared/ui/entity-card'
-import { AnytlsIcon, AwgIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
+import { AnytlsIcon, AwgIcon, NaiveIcon, OlcrtcIcon, QwdttIcon } from '@shared/ui/logos'
 import { formatInt } from '@shared/utils/misc'
 
 interface IProps {
@@ -150,11 +150,14 @@ export function InternalSquadCardWidget(props: IProps) {
                                     </Tooltip>
                                 ) : null}
                                 {internalSquad.includeNaive ? (
-                                    <Tooltip label={t('internal-squads.drawer.widget.include-naive')}>
+                                    <Tooltip
+                                        label={t('internal-squads.drawer.widget.include-naive')}
+                                    >
                                         <Badge
                                             color="cyan"
-                                            leftSection={<AnytlsIcon size={16} />}
-                                            variant="light"
+                                            leftSection={<NaiveIcon size={16} />}
+                                            size="lg"
+                                            variant="soft"
                                         >
                                             {t('constants.naive')}
                                         </Badge>
