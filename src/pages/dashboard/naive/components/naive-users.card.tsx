@@ -17,11 +17,11 @@ import { modals } from '@mantine/modals'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TbKey, TbLink, TbTrash, TbUsers } from 'react-icons/tb'
-import { QrCodeBuilder } from '@shared/ui/qr-code-builder'
 
-import { TNaiveUser, TNaiveUserLink } from '@shared/api/naive-contract'
 import { useDeleteNaiveUser, useGetNaiveUserLink, useUpsertNaiveUser } from '@shared/api/hooks'
+import { TNaiveUser, TNaiveUserLink } from '@shared/api/naive-contract'
 import { useIsMobile } from '@shared/hooks'
+import { QrCodeBuilder } from '@shared/ui/qr-code-builder'
 
 interface IProps {
     hasInstances: boolean
@@ -73,7 +73,9 @@ export function NaiveUsersCard(props: IProps) {
             },
             confirmProps: { color: 'red' },
             onConfirm: () =>
-                void deleteUser({ route: { userId: String(user.userId) } }).then(() => onInvalidate())
+                void deleteUser({ route: { userId: String(user.userId) } }).then(() =>
+                    onInvalidate()
+                )
         })
 
     return (
@@ -91,7 +93,10 @@ export function NaiveUsersCard(props: IProps) {
                         value={username}
                         w={{ base: '100%', sm: 'auto' }}
                     />
-                    <Tooltip disabled={hasInstances} label={t('naive.page.component.grant-needs-server')}>
+                    <Tooltip
+                        disabled={hasInstances}
+                        label={t('naive.page.component.grant-needs-server')}
+                    >
                         <Button
                             disabled={!username.trim() || !hasInstances}
                             loading={isUpdatingUser}
@@ -156,7 +161,9 @@ export function NaiveUsersCard(props: IProps) {
                                         </Table.Td>
                                         <Table.Td>
                                             <Group gap="xs" justify="flex-end" wrap="nowrap">
-                                                <Tooltip label={t('naive.page.component.show-links' as never)}>
+                                                <Tooltip
+                                                    label={t('naive.page.component.show-links')}
+                                                >
                                                     <ActionIcon
                                                         onClick={() => setLinksUser(user)}
                                                         variant="subtle"
@@ -164,7 +171,11 @@ export function NaiveUsersCard(props: IProps) {
                                                         <TbLink size={16} />
                                                     </ActionIcon>
                                                 </Tooltip>
-                                                <Tooltip label={t('naive.page.component.rotate-password')}>
+                                                <Tooltip
+                                                    label={t(
+                                                        'naive.page.component.rotate-password'
+                                                    )}
+                                                >
                                                     <ActionIcon
                                                         loading={isUpdatingUser}
                                                         onClick={() => confirmRotate(user)}
@@ -192,12 +203,7 @@ export function NaiveUsersCard(props: IProps) {
                     </Table.ScrollContainer>
                 )}
             </Stack>
-            {linksUser && (
-                <NaiveLinksModal
-                    onClose={() => setLinksUser(null)}
-                    user={linksUser}
-                />
-            )}
+            {linksUser && <NaiveLinksModal onClose={() => setLinksUser(null)} user={linksUser} />}
         </Card>
     )
 }
@@ -216,14 +222,14 @@ function NaiveLinksModal(props: { onClose: () => void; user: TNaiveUser }) {
             onClose={onClose}
             opened
             size="md"
-            title={t('naive.page.component.links-for' as never, { username: user.username })}
+            title={t('naive.page.component.links-for', { username: user.username })}
         >
             <Stack gap="md">
                 {isLoading ? (
-                    <Text size="sm">{t('naive.page.component.loading-links' as never)}</Text>
+                    <Text size="sm">{t('naive.page.component.loading-links')}</Text>
                 ) : links.length === 0 ? (
                     <Text c="dimmed" size="sm">
-                        {t('naive.page.component.no-links' as never)}
+                        {t('naive.page.component.no-links')}
                     </Text>
                 ) : (
                     links.map((link) => (

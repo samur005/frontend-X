@@ -201,7 +201,7 @@ export const ConnectionKeysDrawer = NiceModal.create((props: IProps) => {
                     iconColor="teal"
                     IconComponent={TbJson}
                     iconVariant="soft"
-                    title="Raw Subscription"
+                    title={t('connection-keys-drawer.widget.raw-subscription')}
                 />
             ),
             children: (
@@ -253,7 +253,7 @@ export const ConnectionKeysDrawer = NiceModal.create((props: IProps) => {
                     variant="soft"
                     loading={isRawSubscriptionLoading}
                 >
-                    Raw Subscription
+                    {t('connection-keys-drawer.widget.raw-subscription')}
                 </Button>
                 {isLoading ? <LoaderModalShared mih="240px" /> : <Stack>{renderLinks()}</Stack>}
             </Stack>
