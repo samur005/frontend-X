@@ -2440,7 +2440,10 @@
       "copy-conf": "Копировать конфиг",
       "awg-qr-too-long": "Конфиг слишком длинный для QR-кода. Скачайте файл .conf.",
       "awg-error": "Не удалось загрузить конфиги AmneziaWG.",
-      "raw-subscription": "Сырая подписка"
+      "raw-subscription": "Сырая подписка",
+      "active": "Активные",
+      "hidden": "Скрытые",
+      "disabled": "Отключённые"
     }
   },
   "naive": {
