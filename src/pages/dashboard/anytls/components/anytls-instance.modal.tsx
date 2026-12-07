@@ -261,6 +261,12 @@ export function AnytlsInstanceModal(props: IProps) {
                     </Alert>
                 )}
 
+                {certSource === 'auto' && (
+                    <Alert color="blue" variant="light">
+                        <Text size="sm">{t('anytls.page.component.auto-cert-hint')}</Text>
+                    </Alert>
+                )}
+
                 <Switch
                     checked={insecure}
                     description={t('anytls.page.component.insecure-description')}

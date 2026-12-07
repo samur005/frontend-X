@@ -270,6 +270,18 @@ function AnytlsNodeState(props: { hasInstance: boolean; status: TAnytlsNodeStatu
                         .filter(Boolean)
                         .join(' · ')}
             </Text>
+            {inbound?.certificate && (
+                <Tooltip
+                    label={`${inbound.certificate.certificatePath} · ${inbound.certificate.issuer}`}
+                >
+                    <Text c="dimmed" size="xs">
+                        {t('anytls.page.component.auto-cert-found', {
+                            domain: inbound.certificate.domain,
+                            date: new Date(inbound.certificate.notAfter).toLocaleDateString()
+                        })}
+                    </Text>
+                </Tooltip>
+            )}
         </Stack>
     )
 }
