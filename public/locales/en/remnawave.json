@@ -2514,7 +2514,10 @@
       "copy-conf": "Copy config",
       "awg-qr-too-long": "This config is too long for a QR code. Download the .conf file instead.",
       "awg-error": "Could not load AmneziaWG configs.",
-      "raw-subscription": "Raw subscription"
+      "raw-subscription": "Raw subscription",
+      "active": "Active",
+      "hidden": "Hidden",
+      "disabled": "Disabled"
     }
   },
   "naive-host": {
