@@ -4,7 +4,7 @@ import { notifications } from '@mantine/notifications'
 import { GetConfigProfilesCommand } from '@remnawave/backend-contract'
 import { githubDarkTheme, JsonEditor } from 'json-edit-react'
 import { useTranslation } from 'react-i18next'
-import { PiCheck, PiCopy, PiCpu, PiPencil, PiTag, PiTrashDuotone } from 'react-icons/pi'
+import { PiCheck, PiCopy, PiCpu, PiPencil, PiPlus, PiTag, PiTrashDuotone } from 'react-icons/pi'
 import { TbCheck, TbCpu2, TbDownload, TbEye, TbTags } from 'react-icons/tb'
 import { generatePath, useNavigate } from 'react-router'
 
@@ -289,6 +289,18 @@ export function ConfigProfileCardWidget(props: IProps) {
                                 </Menu.Item>
                             )}
                         </CopyButton>
+
+                        <Menu.Item
+                            leftSection={<PiPlus size={18} />}
+                            onClick={(e) => {
+                                e.stopPropagation()
+                                showModal('configProfiles_addInboundModal', {
+                                    profile: configProfile
+                                })
+                            }}
+                        >
+                            {t('add-inbound-modal.title')}
+                        </Menu.Item>
 
                         <Menu.Item
                             leftSection={<PiPencil size={18} />}
