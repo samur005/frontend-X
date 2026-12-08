@@ -38,6 +38,8 @@
   "naive": {
     "page": {
       "component": {
+        "auto-sni-found": "Auto: {{domain}} (from the node certificate)",
+        "auto-sni-pending": "Auto: will be chosen by the node",
         "sidecar-egress-title": "naive sidecar",
         "sidecar-egress-body": "naive is a second inbound of the same official sing-box sidecar that serves AnyTLS. Port 443 is reserved for Xray.",
         "settings": "Settings",
@@ -2239,6 +2241,8 @@
   "anytls": {
     "page": {
       "component": {
+        "auto-sni-found": "Auto: {{domain}} (from the node certificate)",
+        "auto-sni-pending": "Auto: will be chosen by the node",
         "sidecar-egress-title": "AnyTLS runs in the node's sing-box sidecar",
         "sidecar-egress-body": "AnyTLS is served by the official sing-box binary next to Xray on nodes that have an AnyTLS server. Client traffic leaves the node directly from sing-box, not through Xray, so Xray routing rules do not apply. Port 443 stays with Xray: open the AnyTLS listen port (default 56010/tcp) on the node firewall.",
         "settings": "AnyTLS settings",
@@ -2356,6 +2360,8 @@
     }
   },
   "anytls-host": {
+    "auto-sni-found": "Auto: {{domain}} (from the node certificate)",
+    "auto-sni-pending": "Auto: will be chosen by the node",
     "type-anytls": "AnyTLS",
     "node": "Node (location)",
     "node-description": "An AnyTLS host is bound to one node that has an AnyTLS server (AnyTLS page → Servers).",
@@ -2524,6 +2530,8 @@
     }
   },
   "naive-host": {
+    "auto-sni-found": "Auto: {{domain}} (from the node certificate)",
+    "auto-sni-pending": "Auto: will be chosen by the node",
     "type-naive": "NaiveProxy",
     "node": "Node",
     "node-description": "The node with a naive listener",

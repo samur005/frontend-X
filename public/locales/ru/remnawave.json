@@ -2165,6 +2165,8 @@
   "anytls": {
     "page": {
       "component": {
+        "auto-sni-found": "Авто: {{domain}} (из сертификата ноды)",
+        "auto-sni-pending": "Авто: определится нодой",
         "sidecar-egress-title": "AnyTLS работает в сайдкаре sing-box на ноде",
         "sidecar-egress-body": "AnyTLS обслуживает официальный бинарник sing-box рядом с Xray на нодах с сервером AnyTLS. Трафик клиентов выходит с ноды напрямую из sing-box, а не через Xray, поэтому правила маршрутизации Xray к нему не применяются. Порт 443 остаётся за Xray: откройте порт AnyTLS (по умолчанию 56010/tcp) в фаерволе ноды.",
         "settings": "Настройки AnyTLS",
@@ -2282,6 +2284,8 @@
     }
   },
   "anytls-host": {
+    "auto-sni-found": "Авто: {{domain}} (из сертификата ноды)",
+    "auto-sni-pending": "Авто: определится нодой",
     "type-anytls": "AnyTLS",
     "node": "Нода (локация)",
     "node-description": "Хост AnyTLS привязан к одной ноде, на которой есть сервер AnyTLS (страница AnyTLS → Серверы).",
@@ -2452,6 +2456,8 @@
   "naive": {
     "page": {
       "component": {
+        "auto-sni-found": "Авто: {{domain}} (из сертификата ноды)",
+        "auto-sni-pending": "Авто: определится нодой",
         "sidecar-egress-title": "Сайдкар NaiveProxy",
         "sidecar-egress-body": "naive — второй инбаунд того же официального sing-box sidecar, что и AnyTLS. Порт 443 зарезервирован для Xray.",
         "settings": "Настройки",
@@ -2524,6 +2530,8 @@
     }
   },
   "naive-host": {
+    "auto-sni-found": "Авто: {{domain}} (из сертификата ноды)",
+    "auto-sni-pending": "Авто: определится нодой",
     "node": "Нода",
     "node-description": "Хост naive привязан к одной ноде, на которой есть сервер naive (страница NaiveProxy → Серверы).",
     "no-server-suffix": "нет сервера naive",

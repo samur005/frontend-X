@@ -180,7 +180,15 @@ export function AnytlsInstanceModal(props: IProps) {
                         description={t('anytls.page.component.sni-description')}
                         label={t('anytls.page.component.sni')}
                         onChange={(event) => setSni(event.currentTarget.value)}
-                        placeholder={defaults.defaultSni || t('anytls.page.component.inherit')}
+                        placeholder={
+                            certSource === 'auto' && !defaults.defaultSni
+                                ? instance?.autoCertDomain
+                                    ? t('anytls.page.component.auto-sni-found', {
+                                          domain: instance.autoCertDomain
+                                      })
+                                    : t('anytls.page.component.auto-sni-pending')
+                                : defaults.defaultSni || t('anytls.page.component.inherit')
+                        }
                         value={sni}
                     />
                     <TextInput

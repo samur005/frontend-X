@@ -110,6 +110,14 @@ export function AnytlsHostSection(props: IProps) {
             <Text c="dimmed" size="xs">
                 {t('anytls-host.address-order')}
             </Text>
+
+            {instance?.certSource === 'auto' && !instance.sni && !anytls?.config.defaultSni && (
+                <Text c="dimmed" size="xs">
+                    {instance.autoCertDomain
+                        ? t('anytls-host.auto-sni-found', { domain: instance.autoCertDomain })
+                        : t('anytls-host.auto-sni-pending')}
+                </Text>
+            )}
         </Stack>
     )
 }
