@@ -20,9 +20,13 @@ import { TbRefresh } from 'react-icons/tb'
 
 import {
     NAIVE_DEFAULT_PORT,
+    NAIVE_LINK_SELECT_VALUES,
     NAIVE_NETWORK_VALUES,
     NAIVE_QUIC_CC_VALUES,
+    isNaiveLinkSelect,
+    naiveLinkSelectConflicts,
     naivePortError,
+    TNaiveLinkSelect,
     TNaiveView
 } from '@shared/api/naive-contract'
 import {
@@ -108,6 +112,15 @@ function NaiveSettingsCard(props: ISettingsProps) {
     )
     const [defaultSni, setDefaultSni] = useState(view.config.defaultSni)
     const [defaultInsecure, setDefaultInsecure] = useState(view.config.defaultInsecure)
+    const [defaultLinkSelect, setDefaultLinkSelect] = useState<TNaiveLinkSelect>(
+        isNaiveLinkSelect(view.config.defaultLinkSelect)
+            ? view.config.defaultLinkSelect
+            : 'all'
+    )
+    const [defaultIncludeLegacyLink, setDefaultIncludeLegacyLink] = useState(
+        view.config.defaultIncludeLegacyLink ?? true
+    )
+    const linkConflict = naiveLinkSelectConflicts(defaultLinkSelect, defaultNetwork)
 
     const portError = naivePortError(defaultListenPort)
 
@@ -121,6 +134,8 @@ function NaiveSettingsCard(props: ISettingsProps) {
                 defaultQuicCongestionControl: defaultQuicCc,
                 defaultSni: defaultSni.trim(),
                 defaultInsecure,
+                defaultLinkSelect,
+                defaultIncludeLegacyLink,
                 syncNodes: true
             }
         })
@@ -184,6 +199,46 @@ function NaiveSettingsCard(props: ISettingsProps) {
                     placeholder="example.com"
                     value={defaultSni}
                 />
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                    <Select
+                        allowDeselect={false}
+                        data={NAIVE_LINK_SELECT_VALUES.map((value) => ({
+                            value,
+                            label: t(LINK_SELECT_LABEL_KEYS[value])
+                        }))}
+                        description={t('naive.page.component.link-select-hint')}
+                        label={t('naive.page.component.link-select')}
+                        onChange={(value) =>
+                            setDefaultLinkSelect(isNaiveLinkSelect(value) ? value : 'all')
+                        }
+                        value={defaultLinkSelect}
+                    />
+                    <Switch
+                        checked={defaultIncludeLegacyLink}
+                        description={t('naive.page.component.legacy-link-description')}
+                        label={t('naive.page.component.legacy-link')}
+                        mt="xl"
+                        onChange={(event) =>
+                            setDefaultIncludeLegacyLink(event.currentTarget.checked)
+                        }
+                    />
+                </SimpleGrid>
+                {linkConflict && (
+                    <Alert color="yellow" variant="light">
+                        <Text size="sm">
+                            {t(
+                                defaultLinkSelect === 'h3'
+                                    ? 'naive.page.component.link-conflict-h3'
+                                    : 'naive.page.component.link-conflict-h2',
+                                {
+                                    legacy: defaultIncludeLegacyLink
+                                        ? t('naive.page.component.legacy-link-kept')
+                                        : t('naive.page.component.legacy-link-off')
+                                }
+                            )}
+                        </Text>
+                    </Alert>
+                )}
                 <Switch
                     checked={defaultInsecure}
                     description={t('naive.page.component.insecure-description')}
@@ -220,3 +275,10 @@ function NaiveSettingsCard(props: ISettingsProps) {
         </Card>
     )
 }
+
+const LINK_SELECT_LABEL_KEYS = {
+    all: 'naive.page.component.link-select-all',
+    h2: 'naive.page.component.link-select-h2',
+    h3: 'naive.page.component.link-select-h3'
+} as const
+

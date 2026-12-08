@@ -12,6 +12,12 @@ export type TNaiveCertSource = (typeof NAIVE_CERT_SOURCE_VALUES)[number]
 export const NAIVE_NETWORK_VALUES = ['tcp', 'udp', 'both'] as const
 export type TNaiveNetwork = (typeof NAIVE_NETWORK_VALUES)[number]
 export const NAIVE_QUIC_CC_VALUES = ['', 'bbr', 'cubic', 'reno'] as const
+/** all = h2 + h3, h2 = naive+https (TCP), h3 = naive+quic (QUIC/UDP). */
+export const NAIVE_LINK_SELECT_VALUES = ['all', 'h2', 'h3'] as const
+export type TNaiveLinkSelect = (typeof NAIVE_LINK_SELECT_VALUES)[number]
+/** Instance override of the legacy http2:// link: '' = inherit. */
+export const NAIVE_LEGACY_LINK_VALUES = ['', 'on', 'off'] as const
+export type TNaiveLegacyLink = (typeof NAIVE_LEGACY_LINK_VALUES)[number]
 
 export const NAIVE_DEFAULT_PORT = 56012
 
@@ -24,7 +30,9 @@ export const NaiveSettingsSchema = z.object({
     defaultSni: z.string(),
     defaultAlpn: z.string(),
     defaultInsecure: z.boolean(),
-    hasDefaultCertificate: z.boolean()
+    hasDefaultCertificate: z.boolean(),
+    defaultLinkSelect: z.string().optional(),
+    defaultIncludeLegacyLink: z.boolean().optional()
 })
 
 export const NaiveInstanceSchema = z.object({
@@ -46,7 +54,9 @@ export const NaiveInstanceSchema = z.object({
     // certSource=auto: certificate domain node-X reported (link SNI when SNI is empty)
     autoCertDomain: z.string().optional(),
     endpoint: z.string(),
-    users: z.number().int()
+    users: z.number().int(),
+    linkSelect: z.string().optional(),
+    includeLegacyLink: z.string().optional()
 })
 export type TNaiveInstance = z.infer<typeof NaiveInstanceSchema>
 
@@ -113,6 +123,8 @@ export namespace UpdateNaiveCommand {
         defaultSni: z.string().optional(),
         defaultAlpn: z.string().optional(),
         defaultInsecure: z.boolean().optional(),
+        defaultLinkSelect: z.enum(NAIVE_LINK_SELECT_VALUES).optional(),
+        defaultIncludeLegacyLink: z.boolean().optional(),
         certSource: z.enum(NAIVE_CERT_SOURCE_VALUES).optional(),
         defaultCertificatePem: z.string().optional(),
         defaultKeyPem: z.string().optional(),
@@ -141,6 +153,8 @@ export namespace UpsertNaiveInstanceCommand {
         certificatePath: z.string().optional(),
         keyPath: z.string().optional(),
         endpoint: z.string().optional(),
+        linkSelect: z.enum(['', ...NAIVE_LINK_SELECT_VALUES]).optional(),
+        includeLegacyLink: z.enum(NAIVE_LEGACY_LINK_VALUES).optional(),
         syncNode: z.boolean().optional()
     })
     export type RequestBody = z.infer<typeof RequestBodySchema>
@@ -213,4 +227,13 @@ export function naivePortError(port: number | undefined): 'range' | 'xray' | nul
     if (!Number.isInteger(port) || port < 1 || port > 65535) return 'range'
     if (port === 443) return 'xray'
     return null
+}
+
+export function isNaiveLinkSelect(value: unknown): value is TNaiveLinkSelect {
+    return (NAIVE_LINK_SELECT_VALUES as readonly unknown[]).includes(value)
+}
+
+/** True when the chosen modern link is not served by the network (h2 needs tcp, h3 needs udp). */
+export function naiveLinkSelectConflicts(linkSelect: string, network: string): boolean {
+    return (linkSelect === 'h2' && network === 'udp') || (linkSelect === 'h3' && network === 'tcp')
 }

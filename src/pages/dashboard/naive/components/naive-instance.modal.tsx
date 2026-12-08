@@ -18,11 +18,17 @@ import { useTranslation } from 'react-i18next'
 
 import {
     NAIVE_CERT_SOURCE_VALUES,
+    NAIVE_LEGACY_LINK_VALUES,
+    NAIVE_LINK_SELECT_VALUES,
     NAIVE_NETWORK_VALUES,
     NAIVE_QUIC_CC_VALUES,
+    isNaiveLinkSelect,
+    naiveLinkSelectConflicts,
     naivePortError,
     TNaiveCertSource,
     TNaiveInstance,
+    TNaiveLegacyLink,
+    TNaiveLinkSelect,
     TNaiveView
 } from '@shared/api/naive-contract'
 import { useUpsertNaiveInstance } from '@shared/api/hooks'
@@ -58,6 +64,23 @@ export function NaiveInstanceModal(props: IProps) {
     const [certSource, setCertSource] = useState<TNaiveCertSource>(
         instance?.certSource ?? 'auto'
     )
+    // '' = inherit the global naive settings.
+    const [linkSelect, setLinkSelect] = useState<'' | TNaiveLinkSelect>(
+        isNaiveLinkSelect(instance?.linkSelect) ? instance.linkSelect : ''
+    )
+    const [includeLegacyLink, setIncludeLegacyLink] = useState<TNaiveLegacyLink>(
+        instance?.includeLegacyLink === 'on' || instance?.includeLegacyLink === 'off'
+            ? instance.includeLegacyLink
+            : ''
+    )
+
+    const effectiveLinkSelect = linkSelect || defaults.defaultLinkSelect || 'all'
+    const effectiveNetwork = network || defaults.defaultNetwork || 'both'
+    const effectiveLegacy =
+        includeLegacyLink === ''
+            ? (defaults.defaultIncludeLegacyLink ?? true)
+            : includeLegacyLink === 'on'
+    const linkConflict = naiveLinkSelectConflicts(effectiveLinkSelect, effectiveNetwork)
 
     const portError = naivePortError(listenPort)
 
@@ -72,6 +95,8 @@ export function NaiveInstanceModal(props: IProps) {
                 sni: sni.trim(),
                 insecure,
                 certSource,
+                linkSelect,
+                includeLegacyLink,
                 syncNode: true
             }
         })
@@ -161,6 +186,66 @@ export function NaiveInstanceModal(props: IProps) {
                         <Text size="sm">{t('naive.page.component.auto-cert-hint')}</Text>
                     </Alert>
                 )}
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                    <Select
+                        allowDeselect={false}
+                        data={[
+                            {
+                                value: '',
+                                label: t('naive.page.component.inherit-value', {
+                                    value: t(
+                                        linkSelectLabelKey(defaults.defaultLinkSelect || 'all')
+                                    )
+                                })
+                            },
+                            ...NAIVE_LINK_SELECT_VALUES.map((value) => ({
+                                value,
+                                label: t(LINK_SELECT_LABEL_KEYS[value])
+                            }))
+                        ]}
+                        description={t('naive.page.component.link-select-hint')}
+                        label={t('naive.page.component.link-select')}
+                        onChange={(value) => setLinkSelect(isNaiveLinkSelect(value) ? value : '')}
+                        value={linkSelect}
+                    />
+                    <Select
+                        allowDeselect={false}
+                        data={NAIVE_LEGACY_LINK_VALUES.map((value) => ({
+                            value,
+                            label:
+                                value === ''
+                                    ? t('naive.page.component.inherit-value', {
+                                          value: t(
+                                              (defaults.defaultIncludeLegacyLink ?? true)
+                                                  ? LEGACY_LABEL_KEYS.on
+                                                  : LEGACY_LABEL_KEYS.off
+                                          )
+                                      })
+                                    : t(legacyLabelKey(value))
+                        }))}
+                        label={t('naive.page.component.legacy-link')}
+                        onChange={(value) =>
+                            setIncludeLegacyLink(value === 'on' || value === 'off' ? value : '')
+                        }
+                        value={includeLegacyLink}
+                    />
+                </SimpleGrid>
+                {linkConflict && (
+                    <Alert color="yellow" variant="light">
+                        <Text size="sm">
+                            {t(
+                                effectiveLinkSelect === 'h3'
+                                    ? 'naive.page.component.link-conflict-h3'
+                                    : 'naive.page.component.link-conflict-h2',
+                                {
+                                    legacy: effectiveLegacy
+                                        ? t('naive.page.component.legacy-link-kept')
+                                        : t('naive.page.component.legacy-link-off')
+                                }
+                            )}
+                        </Text>
+                    </Alert>
+                )}
                 <Switch
                     checked={insecure}
                     label={t('naive.page.component.default-insecure')}
@@ -182,4 +267,23 @@ export function NaiveInstanceModal(props: IProps) {
             </Stack>
         </Modal>
     )
+}
+
+const LINK_SELECT_LABEL_KEYS = {
+    all: 'naive.page.component.link-select-all',
+    h2: 'naive.page.component.link-select-h2',
+    h3: 'naive.page.component.link-select-h3'
+} as const
+
+const LEGACY_LABEL_KEYS = {
+    on: 'naive.page.component.legacy-on',
+    off: 'naive.page.component.legacy-off'
+} as const
+
+function linkSelectLabelKey(value: string) {
+    return isNaiveLinkSelect(value) ? LINK_SELECT_LABEL_KEYS[value] : LINK_SELECT_LABEL_KEYS.all
+}
+
+function legacyLabelKey(value: string) {
+    return value === 'off' ? LEGACY_LABEL_KEYS.off : LEGACY_LABEL_KEYS.on
 }

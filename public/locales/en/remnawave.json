@@ -107,7 +107,21 @@
         "show-links": "Show links",
         "links-for": "Links for {{username}}",
         "loading-links": "Loading links...",
-        "no-links": "No links yet: add a naive server or host on a node this user can see."
+        "no-links": "No links yet: add a naive server or host on a node this user can see.",
+        "link-select": "naive links in subscriptions",
+        "link-select-all": "All (h2 and h3)",
+        "link-select-h2": "h2 only (naive+https)",
+        "link-select-h3": "h3 only (naive+quic)",
+        "link-select-hint": "h2 = naive+https over TCP, h3 = naive+quic over QUIC (UDP). The choice is intersected with the server network.",
+        "legacy-link": "Include the legacy http2:// link",
+        "legacy-link-description": "Old-format http2:// link for clients that do not understand naive+.",
+        "legacy-on": "include",
+        "legacy-off": "do not include",
+        "inherit-value": "As in settings ({{value}})",
+        "link-conflict-h3": "\"h3 only\" is selected, but the server network is TCP: the -h3 link will not be issued. {{legacy}}",
+        "link-conflict-h2": "\"h2 only\" is selected, but the server network is UDP: the -h2 link will not be issued. {{legacy}}",
+        "legacy-link-kept": "Only the legacy http2:// link remains.",
+        "legacy-link-off": "The legacy http2:// link is off too, so no naive links will be issued at all."
       }
     }
   },
