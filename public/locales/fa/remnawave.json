@@ -2156,6 +2156,8 @@
   "anytls": {
     "page": {
       "component": {
+        "auto-sni-found": "Auto: {{domain}} (from the node certificate)",
+        "auto-sni-pending": "Auto: will be chosen by the node",
         "sidecar-egress-title": "AnyTLS runs in the node's sing-box sidecar",
         "sidecar-egress-body": "AnyTLS is served by the official sing-box binary next to Xray on nodes that have an AnyTLS server. Client traffic leaves the node directly from sing-box, not through Xray, so Xray routing rules do not apply. Port 443 stays with Xray: open the AnyTLS listen port (default 56010/tcp) on the node firewall.",
         "settings": "AnyTLS settings",
@@ -2223,6 +2225,9 @@
         "cert-self-signed": "Self-signed (node)",
         "cert-pem": "PEM from the panel",
         "cert-files": "Files on the node",
+        "cert-auto": "Auto (find on the node) — recommended",
+        "auto-cert-hint": "Auto: node-X looks for an existing certificate on the node (certbot, acme.sh, Caddy, nginx) for the SNI and the public host names of this node (AnyTLS hosts, endpoint, node address). If none is found, AnyTLS stays off and the status shows why — there is no self-signed fallback. Links do not get insecure=1. The certificate directory must be mounted into the node container (e.g. /etc/letsencrypt:/etc/letsencrypt:ro).",
+        "auto-cert-found": "Certificate on the node: {{domain}}, valid until {{date}}",
         "certificate-path": "Certificate path on the node",
         "key-path": "Key path on the node",
         "self-signed-hint": "The node generates a self-signed certificate. Client links get insecure=1, so clients do not verify the server. Use a real certificate for production.",
@@ -2270,6 +2275,8 @@
     }
   },
   "anytls-host": {
+    "auto-sni-found": "Auto: {{domain}} (from the node certificate)",
+    "auto-sni-pending": "Auto: will be chosen by the node",
     "type-anytls": "AnyTLS",
     "node": "Node (location)",
     "node-description": "An AnyTLS host is bound to one node that has an AnyTLS server (AnyTLS page → Servers).",

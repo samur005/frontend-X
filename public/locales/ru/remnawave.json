@@ -2165,6 +2165,8 @@
   "anytls": {
     "page": {
       "component": {
+        "auto-sni-found": "Авто: {{domain}} (из сертификата ноды)",
+        "auto-sni-pending": "Авто: определится нодой",
         "sidecar-egress-title": "AnyTLS работает в сайдкаре sing-box на ноде",
         "sidecar-egress-body": "AnyTLS обслуживает официальный бинарник sing-box рядом с Xray на нодах с сервером AnyTLS. Трафик клиентов выходит с ноды напрямую из sing-box, а не через Xray, поэтому правила маршрутизации Xray к нему не применяются. Порт 443 остаётся за Xray: откройте порт AnyTLS (по умолчанию 56010/tcp) в фаерволе ноды.",
         "settings": "Настройки AnyTLS",
@@ -2232,6 +2234,9 @@
         "cert-self-signed": "Самоподписанный (нода)",
         "cert-pem": "PEM из панели",
         "cert-files": "Файлы на ноде",
+        "cert-auto": "Авто (найти на ноде) — рекомендуется",
+        "auto-cert-hint": "Авто: node-X ищет на ноде уже выпущенный сертификат (certbot, acme.sh, Caddy, nginx) для SNI и публичных имён этой ноды (хосты AnyTLS, endpoint, адрес ноды). Если сертификат не найден, AnyTLS не запускается, а в статусе видно причину — перехода на самоподписанный нет. В ссылки insecure=1 не добавляется. Каталог с сертификатами нужно примонтировать в контейнер ноды (например, /etc/letsencrypt:/etc/letsencrypt:ro).",
+        "auto-cert-found": "Сертификат на ноде: {{domain}}, действует до {{date}}",
         "certificate-path": "Путь к сертификату на ноде",
         "key-path": "Путь к ключу на ноде",
         "self-signed-hint": "Нода создаст самоподписанный сертификат. В ссылки клиентов добавляется insecure=1, клиенты не проверяют сервер. Для продакшена используйте настоящий сертификат.",
@@ -2279,6 +2284,8 @@
     }
   },
   "anytls-host": {
+    "auto-sni-found": "Авто: {{domain}} (из сертификата ноды)",
+    "auto-sni-pending": "Авто: определится нодой",
     "type-anytls": "AnyTLS",
     "node": "Нода (локация)",
     "node-description": "Хост AnyTLS привязан к одной ноде, на которой есть сервер AnyTLS (страница AnyTLS → Серверы).",
@@ -2449,6 +2456,8 @@
   "naive": {
     "page": {
       "component": {
+        "auto-sni-found": "Авто: {{domain}} (из сертификата ноды)",
+        "auto-sni-pending": "Авто: определится нодой",
         "sidecar-egress-title": "Сайдкар NaiveProxy",
         "sidecar-egress-body": "naive — второй инбаунд того же официального sing-box sidecar, что и AnyTLS. Порт 443 зарезервирован для Xray.",
         "settings": "Настройки",
@@ -2521,6 +2530,8 @@
     }
   },
   "naive-host": {
+    "auto-sni-found": "Авто: {{domain}} (из сертификата ноды)",
+    "auto-sni-pending": "Авто: определится нодой",
     "node": "Нода",
     "node-description": "Хост naive привязан к одной ноде, на которой есть сервер naive (страница NaiveProxy → Серверы).",
     "no-server-suffix": "нет сервера naive",

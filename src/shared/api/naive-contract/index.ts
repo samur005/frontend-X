@@ -43,6 +43,8 @@ export const NaiveInstanceSchema = z.object({
     hasCertificate: z.boolean(),
     certificatePath: z.string(),
     keyPath: z.string(),
+    // certSource=auto: certificate domain node-X reported (link SNI when SNI is empty)
+    autoCertDomain: z.string().optional(),
     endpoint: z.string(),
     users: z.number().int()
 })

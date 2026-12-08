@@ -135,7 +135,15 @@ export function NaiveInstanceModal(props: IProps) {
                 <TextInput
                     label={t('naive.page.component.sni')}
                     onChange={(event) => setSni(event.currentTarget.value)}
-                    placeholder={defaults.defaultSni || t('naive.page.component.inherit')}
+                    placeholder={
+                        certSource === 'auto' && !defaults.defaultSni
+                            ? instance?.autoCertDomain
+                                ? t('naive.page.component.auto-sni-found', {
+                                      domain: instance.autoCertDomain
+                                  })
+                                : t('naive.page.component.auto-sni-pending')
+                            : defaults.defaultSni || t('naive.page.component.inherit')
+                    }
                     value={sni}
                 />
                 <Select

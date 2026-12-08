@@ -117,6 +117,14 @@ export function NaiveHostSection(props: IProps) {
             <Text c="dimmed" size="xs">
                 {t('naive-host.address-order')}
             </Text>
+
+            {instance?.certSource === 'auto' && !instance.sni && !naive?.config.defaultSni && (
+                <Text c="dimmed" size="xs">
+                    {instance.autoCertDomain
+                        ? t('naive-host.auto-sni-found', { domain: instance.autoCertDomain })
+                        : t('naive-host.auto-sni-pending')}
+                </Text>
+            )}
         </Stack>
     )
 }

@@ -10,7 +10,7 @@ import { z } from 'zod'
 
 const ROOT = '/api'
 
-export const ANYTLS_CERT_SOURCE_VALUES = ['self-signed', 'pem', 'files'] as const
+export const ANYTLS_CERT_SOURCE_VALUES = ['auto', 'self-signed', 'pem', 'files'] as const
 export type TAnytlsCertSource = (typeof ANYTLS_CERT_SOURCE_VALUES)[number]
 /** Default listen port. 443 stays with Xray and is rejected by the backend. */
 export const ANYTLS_DEFAULT_PORT = 56010
@@ -41,6 +41,8 @@ export const AnytlsInstanceSchema = z.object({
     hasCertificate: z.boolean(),
     certificatePath: z.string(),
     keyPath: z.string(),
+    // certSource=auto: certificate domain node-X reported (link SNI when SNI is empty)
+    autoCertDomain: z.string().optional(),
     paddingScheme: z.string(),
     endpoint: z.string(),
     users: z.number().int()
@@ -78,6 +80,18 @@ export const AnytlsUserLinkSchema = z.object({
 })
 export type TAnytlsUserLink = z.infer<typeof AnytlsUserLinkSchema>
 
+export const AnytlsCertificateStatusSchema = z.object({
+    source: z.literal('auto'),
+    certificatePath: z.string(),
+    keyPath: z.string(),
+    domain: z.string(),
+    wildcard: z.boolean(),
+    notAfter: z.string(),
+    subject: z.string(),
+    issuer: z.string()
+})
+export type TAnytlsCertificateStatus = z.infer<typeof AnytlsCertificateStatusSchema>
+
 export const AnytlsNodeStatusSchema = z.object({
     nodeUuid: z.uuid(),
     nodeName: z.string(),
@@ -98,6 +112,8 @@ export const AnytlsNodeStatusSchema = z.object({
                     listenPort: z.number().int(),
                     users: z.number().int(),
                     tls: z.boolean(),
+                    // certSource=auto: the certificate node-X found on the node
+                    certificate: AnytlsCertificateStatusSchema.optional(),
                     error: z.string().optional()
                 })
                 .optional()
