@@ -2525,7 +2525,21 @@
         "toast-user-updated": "Пользователь обновлён",
         "toast-access-revoked": "Доступ отозван",
         "toast-sidecars-reconciled": "Сайдкары пересозданы",
-        "toast-reconcile-title": "Ошибка пересоздания"
+        "toast-reconcile-title": "Ошибка пересоздания",
+        "link-select": "Ссылки naive в подписке",
+        "link-select-all": "Все (h2 и h3)",
+        "link-select-h2": "Только h2 (naive+https)",
+        "link-select-h3": "Только h3 (naive+quic)",
+        "link-select-hint": "h2 = naive+https поверх TCP, h3 = naive+quic поверх QUIC (UDP). Выбор пересекается с сетью сервера.",
+        "legacy-link": "Добавлять старую ссылку http2://",
+        "legacy-link-description": "Ссылка старого формата http2:// для клиентов, которые не понимают naive+.",
+        "legacy-on": "добавлять",
+        "legacy-off": "не добавлять",
+        "inherit-value": "Как в настройках ({{value}})",
+        "link-conflict-h3": "Выбрано «только h3», но сеть сервера — TCP: ссылка -h3 не будет выдана. {{legacy}}",
+        "link-conflict-h2": "Выбрано «только h2», но сеть сервера — UDP: ссылка -h2 не будет выдана. {{legacy}}",
+        "legacy-link-kept": "Останется только старая ссылка http2://.",
+        "legacy-link-off": "Старая ссылка http2:// тоже выключена, поэтому ссылок naive не будет совсем."
       }
     }
   },
