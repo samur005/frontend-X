@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react'
 
 import NiceModal from '@ebay/nice-modal-react'
 
-import { ConfigProfileInboundsDrawer, ActiveNodesModal } from './config-profiles'
+import { AddInboundModal, ConfigProfileInboundsDrawer, ActiveNodesModal } from './config-profiles'
 import { ExternalSquadsDrawer } from './external-squads'
 import {
     CreateHostDrawer,
@@ -110,6 +110,7 @@ export const MODAL_REGISTRY = {
     externalSquads_externalSquadsDrawer: ExternalSquadsDrawer,
 
     configProfiles_activeNodesModal: ActiveNodesModal,
+    configProfiles_addInboundModal: AddInboundModal,
     configProfiles_configProfileInboundsDrawer: ConfigProfileInboundsDrawer,
 
     nodePlugins_nodePluginExecutorDrawer: NodePluginExecutorDrawer,
