@@ -2,7 +2,7 @@ import { px, Tabs } from '@mantine/core'
 import { UpdateSubscriptionSettingsCommand } from '@remnawave/backend-contract'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PiInfo } from 'react-icons/pi'
+import { PiInfo, PiPalette } from 'react-icons/pi'
 import { TbListLetters, TbPrescription } from 'react-icons/tb'
 import Masonry from 'react-layout-masonry'
 
@@ -18,6 +18,7 @@ interface SubscriptionTabsProps {
 const TABS = {
     general: 'general',
     remarks: 'remarks',
+    palette: 'palette',
     additionalResponseHeaders: 'additionalResponseHeaders'
 } as const
 
@@ -44,6 +45,9 @@ export const SubscriptionSettingsTabsWidget = ({ subscriptionSettings }: Subscri
                 <Tabs.Tab leftSection={<PiInfo size={px('1.2rem')} />} value={TABS.general}>
                     {t('subscription-settings.widget.main-settings')}
                 </Tabs.Tab>
+                <Tabs.Tab leftSection={<PiPalette size={px('1.2rem')} />} value={TABS.palette}>
+                    {t('subscription-palette.title')}
+                </Tabs.Tab>
                 <Tabs.Tab leftSection={<TbListLetters size={px('1.2rem')} />} value={TABS.remarks}>
                     {t('subscription-settings.widget.custom-remarks')}
                 </Tabs.Tab>
@@ -68,11 +72,11 @@ export const SubscriptionSettingsTabsWidget = ({ subscriptionSettings }: Subscri
                 <SubscriptionUserRemarksCardWidget subscriptionSettings={subscriptionSettings} />
             </Tabs.Panel>
 
-            <Tabs.Panel pt="xl" value={TABS.additionalResponseHeaders}>
-                <SubscriptionResponseHeadersCardWidget
-                    subscriptionSettings={subscriptionSettings}
-                />
-            </Tabs.Panel>
+            <SubscriptionResponseHeadersCardWidget
+                headersTab={TABS.additionalResponseHeaders}
+                paletteTab={TABS.palette}
+                subscriptionSettings={subscriptionSettings}
+            />
         </Tabs>
     )
 }

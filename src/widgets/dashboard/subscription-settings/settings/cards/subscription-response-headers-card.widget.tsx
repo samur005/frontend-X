@@ -1,9 +1,20 @@
-import { ActionIcon, Alert, Button, Card, Group, Stack, Textarea, TextInput } from '@mantine/core'
+import {
+    ActionIcon,
+    Alert,
+    Button,
+    Card,
+    Group,
+    Select,
+    Stack,
+    Tabs,
+    Textarea,
+    TextInput
+} from '@mantine/core'
 import { useForm, schemaResolver } from '@mantine/form'
 import { UpdateSubscriptionSettingsCommand } from '@remnawave/backend-contract'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PiChatsCircle, PiInfo, PiPlus, PiTrash } from 'react-icons/pi'
+import { PiChatsCircle, PiInfo, PiPalette, PiPlus, PiTrash } from 'react-icons/pi'
 
 import { HelpActionIconShared } from '@shared/_modals/universal/help-drawer/help-action-icon.shared'
 import { queryClient } from '@shared/api'
@@ -12,29 +23,33 @@ import { TemplateInfoPopoverShared } from '@shared/ui/popovers/template-info-pop
 import { SettingsCardShared } from '@shared/ui/settings-card'
 import { handleFormErrors, sortResponseHeadersByPriority } from '@shared/utils/misc'
 
-interface HeaderItem {
-    key: string
-    value: string
-}
+import {
+    getSubscriptionColorChoice,
+    setSubscriptionColorChoice,
+    SubscriptionHeader
+} from './subscription-color-presets'
 
 interface IProps {
     subscriptionSettings: UpdateSubscriptionSettingsCommand.Response['response']
+    paletteTab: string
+    headersTab: string
 }
 
 const HEADER_NAME_REGEX = /^[!#$%&'*+\-.0-9A-Z^_`a-z|~]+$/
 const HEADER_VALUE_REGEX = /^$|^[\x21-\x7E]([\x20-\x7E]*[\x21-\x7E])?$/
 
 export const SubscriptionResponseHeadersCardWidget = (props: IProps) => {
-    const { subscriptionSettings } = props
+    const { subscriptionSettings, paletteTab, headersTab } = props
     const { t } = useTranslation()
 
-    const [headers, setHeaders] = useState<HeaderItem[]>([])
-
-    const updateHeaders = useCallback((newHeaders: HeaderItem[]) => {
-        setHeaders(newHeaders)
-    }, [])
-
-    const [localHeaders, setLocalHeaders] = useState<HeaderItem[]>(headers)
+    const [localHeaders, setLocalHeaders] = useState<SubscriptionHeader[]>(() =>
+        sortResponseHeadersByPriority(
+            Object.entries(subscriptionSettings.customResponseHeaders ?? {}).map(
+                ([key, value]) => ({ key, value })
+            )
+        )
+    )
+    const colorChoice = getSubscriptionColorChoice(localHeaders)
 
     const form = useForm<UpdateSubscriptionSettingsCommand.RequestBody>({
         name: 'subscription-user-remarks-card-form',
@@ -61,7 +76,7 @@ export const SubscriptionResponseHeadersCardWidget = (props: IProps) => {
     })
 
     const handleSubmit = form.onSubmit((values) => {
-        const headersFiltered = headers
+        const headersFiltered = localHeaders
             .map((header) => ({
                 key: header.key.trim(),
                 value: header.value.trim()
@@ -69,7 +84,7 @@ export const SubscriptionResponseHeadersCardWidget = (props: IProps) => {
             .filter((header) => header.key !== '')
 
         const seen = new Set<string>()
-        const uniqueHeaders: HeaderItem[] = []
+        const uniqueHeaders: SubscriptionHeader[] = []
         for (let i = headersFiltered.length - 1; i >= 0; i--) {
             const header = headersFiltered[i]
             if (!seen.has(header.key)) {
@@ -112,50 +127,6 @@ export const SubscriptionResponseHeadersCardWidget = (props: IProps) => {
         })
     })
 
-    useEffect(() => {
-        if (
-            subscriptionSettings.customResponseHeaders &&
-            typeof subscriptionSettings.customResponseHeaders === 'object' &&
-            subscriptionSettings.customResponseHeaders !== null
-        ) {
-            const headerItems = Object.entries(subscriptionSettings.customResponseHeaders).map(
-                ([key, value]) => ({ key, value })
-            )
-            setHeaders(sortResponseHeadersByPriority(headerItems))
-        } else {
-            setHeaders([])
-        }
-    }, [subscriptionSettings])
-
-    const isInitializedRef = useRef(false)
-
-    useEffect(() => {
-        if (!isInitializedRef.current && headers.length > 0) {
-            if (!(headers.length === 1 && headers[0].key === '' && headers[0].value === '')) {
-                setLocalHeaders(headers)
-            }
-            isInitializedRef.current = true
-        }
-    }, [headers])
-
-    const timeoutRef = useRef<NodeJS.Timeout | null>(null)
-
-    useEffect(() => {
-        if (timeoutRef.current) {
-            clearTimeout(timeoutRef.current)
-        }
-
-        timeoutRef.current = setTimeout(() => {
-            updateHeaders(localHeaders)
-        }, 100)
-
-        return () => {
-            if (timeoutRef.current) {
-                clearTimeout(timeoutRef.current)
-            }
-        }
-    }, [localHeaders, updateHeaders])
-
     const addLocalHeader = useCallback(() => {
         setLocalHeaders((prev) => [...prev, { key: '', value: '' }])
     }, [])
@@ -186,56 +157,51 @@ export const SubscriptionResponseHeadersCardWidget = (props: IProps) => {
 
     return (
         <form onSubmit={handleSubmit} style={{ display: 'contents' }}>
-            <SettingsCardShared.Container maw="1500px">
-                <SettingsCardShared.Header
-                    description={t(
-                        'subscription-tabs.widget.headers-that-will-be-sent-with-subscription-content'
-                    )}
-                    icon={<PiChatsCircle size={24} />}
-                    iconColor="cyan"
-                    iconVariant="soft"
-                    title={t('subscription-tabs.widget.additional-response-headers')}
-                />
-
-                <SettingsCardShared.Content>
-                    <Stack gap="md">
-                        <Card.Section p="lg">
-                            {localHeaders.map((header, index) => (
-                                <Group align="flex-start" gap="sm" key={index} mb="xs">
-                                    <ActionIcon
-                                        color="red"
-                                        onClick={() => removeLocalHeader(index)}
-                                        size="input-sm"
-                                        variant="soft"
-                                    >
-                                        <PiTrash size="16px" />
-                                    </ActionIcon>
-                                    <TextInput
-                                        onChange={(e) =>
-                                            updateLocalHeaderKey(index, e.target.value)
-                                        }
-                                        placeholder={t('headers-manager.widget.key')}
-                                        style={{ flex: '0 0 35%' }}
-                                        value={header.key}
-                                    />
-                                    <Textarea
-                                        autosize
-                                        leftSection={<TemplateInfoPopoverShared />}
-                                        maxRows={6}
-                                        minRows={1}
-                                        onChange={(e) =>
-                                            updateLocalHeaderValue(index, e.target.value)
-                                        }
-                                        placeholder={t('headers-manager.widget.value')}
-                                        style={{ flex: '1' }}
-                                        value={header.value}
-                                    />
-                                </Group>
-                            ))}
-                        </Card.Section>
-
-                        {form.errors.customResponseHeaders && (
-                            <Card.Section p="lg">
+            <Tabs.Panel pt="xl" value={paletteTab}>
+                <SettingsCardShared.Container maw="1500px">
+                    <SettingsCardShared.Header
+                        description={t('subscription-palette.description')}
+                        icon={<PiPalette size={24} />}
+                        iconColor="cyan"
+                        iconVariant="soft"
+                        title={t('subscription-palette.title')}
+                    />
+                    <SettingsCardShared.Content>
+                        <Stack gap="md">
+                            <Select
+                                allowDeselect={false}
+                                data={[
+                                    { value: 'none', label: t('subscription-palette.none') },
+                                    {
+                                        value: 'turquoise',
+                                        label: t('subscription-palette.turquoise')
+                                    },
+                                    { value: 'violet', label: t('subscription-palette.violet') },
+                                    {
+                                        value: 'graphite',
+                                        label: t('subscription-palette.graphite')
+                                    },
+                                    ...(colorChoice === 'custom'
+                                        ? [
+                                              {
+                                                  value: 'custom',
+                                                  label: t('subscription-palette.custom'),
+                                                  disabled: true
+                                              }
+                                          ]
+                                        : [])
+                                ]}
+                                disabled={isPending}
+                                label={t('subscription-palette.title')}
+                                maw={360}
+                                onChange={(choice) =>
+                                    setLocalHeaders((prev) =>
+                                        setSubscriptionColorChoice(prev, choice)
+                                    )
+                                }
+                                value={colorChoice}
+                            />
+                            {form.errors.customResponseHeaders && (
                                 <Alert
                                     color="red"
                                     icon={<PiInfo />}
@@ -243,35 +209,112 @@ export const SubscriptionResponseHeadersCardWidget = (props: IProps) => {
                                 >
                                     {form.errors.customResponseHeaders}
                                 </Alert>
-                            </Card.Section>
+                            )}
+                        </Stack>
+                    </SettingsCardShared.Content>
+                    <SettingsCardShared.Bottom>
+                        <Group justify="flex-end">
+                            <Button
+                                color="teal"
+                                loading={isPending}
+                                size="md"
+                                type="submit"
+                                variant="soft"
+                            >
+                                {t('common.action.save')}
+                            </Button>
+                        </Group>
+                    </SettingsCardShared.Bottom>
+                </SettingsCardShared.Container>
+            </Tabs.Panel>
+            <Tabs.Panel pt="xl" value={headersTab}>
+                <SettingsCardShared.Container maw="1500px">
+                    <SettingsCardShared.Header
+                        description={t(
+                            'subscription-tabs.widget.headers-that-will-be-sent-with-subscription-content'
                         )}
-                    </Stack>
-                </SettingsCardShared.Content>
+                        icon={<PiChatsCircle size={24} />}
+                        iconColor="cyan"
+                        iconVariant="soft"
+                        title={t('subscription-tabs.widget.additional-response-headers')}
+                    />
 
-                <SettingsCardShared.Bottom>
-                    <Group justify="flex-end">
-                        <HelpActionIconShared screen="PAGE_RESPONSE_HEADERS" />
+                    <SettingsCardShared.Content>
+                        <Stack gap="md">
+                            <Card.Section p="lg">
+                                {localHeaders.map((header, index) => (
+                                    <Group align="flex-start" gap="sm" key={index} mb="xs">
+                                        <ActionIcon
+                                            color="red"
+                                            onClick={() => removeLocalHeader(index)}
+                                            size="input-sm"
+                                            variant="soft"
+                                        >
+                                            <PiTrash size="16px" />
+                                        </ActionIcon>
+                                        <TextInput
+                                            onChange={(e) =>
+                                                updateLocalHeaderKey(index, e.target.value)
+                                            }
+                                            placeholder={t('headers-manager.widget.key')}
+                                            style={{ flex: '0 0 35%' }}
+                                            value={header.key}
+                                        />
+                                        <Textarea
+                                            autosize
+                                            leftSection={<TemplateInfoPopoverShared />}
+                                            maxRows={6}
+                                            minRows={1}
+                                            onChange={(e) =>
+                                                updateLocalHeaderValue(index, e.target.value)
+                                            }
+                                            placeholder={t('headers-manager.widget.value')}
+                                            style={{ flex: '1' }}
+                                            value={header.value}
+                                        />
+                                    </Group>
+                                ))}
+                            </Card.Section>
 
-                        <Button
-                            leftSection={<PiPlus size="16px" />}
-                            onClick={addLocalHeader}
-                            size="md"
-                            variant="soft"
-                        >
-                            {t('headers-manager.widget.add-header')}
-                        </Button>
-                        <Button
-                            color="teal"
-                            loading={isPending}
-                            size="md"
-                            type="submit"
-                            variant="soft"
-                        >
-                            {t('common.action.save')}
-                        </Button>
-                    </Group>
-                </SettingsCardShared.Bottom>
-            </SettingsCardShared.Container>
+                            {form.errors.customResponseHeaders && (
+                                <Card.Section p="lg">
+                                    <Alert
+                                        color="red"
+                                        icon={<PiInfo />}
+                                        title={t('common.message.error')}
+                                    >
+                                        {form.errors.customResponseHeaders}
+                                    </Alert>
+                                </Card.Section>
+                            )}
+                        </Stack>
+                    </SettingsCardShared.Content>
+
+                    <SettingsCardShared.Bottom>
+                        <Group justify="flex-end">
+                            <HelpActionIconShared screen="PAGE_RESPONSE_HEADERS" />
+
+                            <Button
+                                leftSection={<PiPlus size="16px" />}
+                                onClick={addLocalHeader}
+                                size="md"
+                                variant="soft"
+                            >
+                                {t('headers-manager.widget.add-header')}
+                            </Button>
+                            <Button
+                                color="teal"
+                                loading={isPending}
+                                size="md"
+                                type="submit"
+                                variant="soft"
+                            >
+                                {t('common.action.save')}
+                            </Button>
+                        </Group>
+                    </SettingsCardShared.Bottom>
+                </SettingsCardShared.Container>
+            </Tabs.Panel>
         </form>
     )
 }

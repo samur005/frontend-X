@@ -745,6 +745,15 @@
       "active-internal-squads": "Active internal squads"
     }
   },
+  "subscription-palette": {
+    "title": "Subscription colors",
+    "description": "Choose one palette for all subscriptions. Compatible apps can apply it after refreshing.",
+    "none": "No palette",
+    "turquoise": "Turquoise Wave",
+    "violet": "Violet",
+    "graphite": "Graphite",
+    "custom": "Custom (from response headers)"
+  },
   "subscription-tabs": {
     "widget": {
       "show-custom-remarks": "Show custom remarks",
