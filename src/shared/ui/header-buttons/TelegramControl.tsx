@@ -11,6 +11,7 @@ export function TelegramControl({ link, ...others }: TelegramControlProps) {
     return (
         <HeaderControl
             className={classes.telegram}
+            aria-label="Telegram"
             component="a"
             href={link}
             rel="noopener noreferrer"

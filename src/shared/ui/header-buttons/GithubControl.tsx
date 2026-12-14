@@ -18,6 +18,7 @@ export function GithubControl({
 }: GithubControlProps) {
     return (
         <HeaderControl
+            aria-label="GitHub"
             component="a"
             href={link}
             rel="noopener noreferrer"
