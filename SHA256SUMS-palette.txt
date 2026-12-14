@@ -1,0 +1,1 @@
+aeea8bd5e6a56882a027d224c66e6159686303726ac5f13aca4a2489a706fed8  palette-frontend.tar.gz
