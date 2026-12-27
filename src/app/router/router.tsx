@@ -11,6 +11,7 @@ import { HostsPageConnector } from '@pages/dashboard/hosts/ui/connectors'
 import { HttpStatsPageConnector } from '@pages/dashboard/http-stats/ui/connectors/http-stats.page.connector'
 import { HwidInspectorPageConnector } from '@pages/dashboard/hwid-inspector/ui/connectors'
 import { InternalSquadsPageConnector } from '@pages/dashboard/internal-squads/connectors/internal-squads.page.connector'
+import { MaintenancePage } from '@pages/dashboard/maintenance/maintenance.page'
 import { MieruPageConnector } from '@pages/dashboard/mieru/connectors'
 import { NaivePageConnector } from '@pages/dashboard/naive/connectors'
 import { NodePluginEditorPageConnector } from '@pages/dashboard/node-plugins/ui/connectors/node-plugin-editor-page.connector'
@@ -66,6 +67,7 @@ const router = createBrowserRouter(
                 <Route element={<MainLayout />} path={ROUTES.DASHBOARD.ROOT}>
                     <Route element={<Navigate replace to={ROUTES.DASHBOARD.HOME} />} index />
                     <Route element={<HomePageConnector />} path={ROUTES.DASHBOARD.HOME} />
+                    <Route element={<MaintenancePage />} path={ROUTES.DASHBOARD.MAINTENANCE} />
                     <Route element={<OpenEntityPage />} path={ROUTES.DASHBOARD.OPEN_ENTITY} />
 
                     <Route path={ROUTES.DASHBOARD.MANAGEMENT.ROOT}>

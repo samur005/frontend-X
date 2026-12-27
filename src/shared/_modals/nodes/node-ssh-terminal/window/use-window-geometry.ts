@@ -39,7 +39,8 @@ export const defaultGeometry = (): IWindowGeometry => {
 
 export function useWindowGeometry(
     geometry: IWindowGeometry,
-    onGeometryChange: (geometry: IWindowGeometry) => void
+    onGeometryChange: (geometry: IWindowGeometry) => void,
+    isMobile = false
 ) {
     const [isMaximized, setIsMaximized] = useState(geometry.isMaximized)
     const [isMinimized, setIsMinimized] = useState(false)
@@ -56,6 +57,7 @@ export function useWindowGeometry(
         if (!isMinimized) return
 
         setIsMinimized(false)
+        if (isMobile) return
 
         const { height, left, top, width } = pendingRef.current
         const nextLeft = Math.max(0, Math.min(left, window.innerWidth - width - CONSTRAIN_OFFSET))
@@ -68,6 +70,8 @@ export function useWindowGeometry(
     }
 
     const toggleMinimized = () => {
+        if (isMobile) return
+
         if (isMinimized) {
             restore()
 
@@ -80,6 +84,8 @@ export function useWindowGeometry(
     }
 
     const toggleMaximized = () => {
+        if (isMobile) return
+
         const next = !isMaximized
 
         commit({ isMaximized: next })
@@ -88,22 +94,22 @@ export function useWindowGeometry(
     }
 
     return {
-        isMaximized,
-        isMinimized,
+        isMaximized: isMobile || isMaximized,
+        isMinimized: !isMobile && isMinimized,
         restore,
         toggleMaximized,
         toggleMinimized,
 
         onHeaderDoubleClick: (event: React.MouseEvent<HTMLDivElement>) => {
-            if ((event.target as Element).closest('button')) return
+            if (isMobile || (event.target as Element).closest('button')) return
 
             toggleMinimized()
         },
 
         windowProps: {
             constrainOffset: CONSTRAIN_OFFSET,
-            'data-maximized': isMaximized || undefined,
-            'data-minimized': isMinimized || undefined,
+            'data-maximized': isMobile || isMaximized || undefined,
+            'data-minimized': (!isMobile && isMinimized) || undefined,
             dimensions: {
                 initialHeight: geometry.height,
                 initialWidth: geometry.width,
@@ -111,12 +117,20 @@ export function useWindowGeometry(
                 minWidth: MIN_WIDTH
             },
             initialPosition: { left: geometry.left, top: geometry.top },
-            onDragEnd: () => onGeometryChange(pendingRef.current),
+            onDragEnd: () => {
+                if (!isMobile) onGeometryChange(pendingRef.current)
+            },
             onPositionChange: (position: { x: number; y: number }) => {
+                if (isMobile) return
+
                 pendingRef.current = { ...pendingRef.current, left: position.x, top: position.y }
             },
-            onResizeEnd: () => onGeometryChange(pendingRef.current),
+            onResizeEnd: () => {
+                if (!isMobile) onGeometryChange(pendingRef.current)
+            },
             onSizeChange: (size: { height: number; width: number }) => {
+                if (isMobile) return
+
                 pendingRef.current = {
                     ...pendingRef.current,
                     height: size.height,

@@ -647,3 +647,204 @@
     background-color: transparent;
     color: transparent;
 }
+
+/* Keep the same mounted terminal across rotations and browser keyboard changes.
+ * CSS overrides Mantine's desktop geometry with the current visual viewport. */
+.window[data-mobile] {
+    position: fixed !important;
+    inset: var(--ssh-viewport-top, 0px) auto auto var(--ssh-viewport-left, 0px) !important;
+    width: var(--ssh-viewport-width, 100vw) !important;
+    height: 100vh !important;
+    height: var(--ssh-viewport-height, 100dvh) !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    box-sizing: border-box;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border: 0 !important;
+    border-radius: 0 !important;
+    overscroll-behavior: contain;
+}
+
+.window[data-mobile] .header {
+    gap: 6px;
+    min-width: 0;
+    padding: calc(4px + env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) 4px
+        max(6px, env(safe-area-inset-left, 0px));
+    cursor: default;
+}
+
+.window[data-mobile] .headerIcon,
+.window[data-mobile] .headerSubtitle {
+    display: none;
+}
+
+.window[data-mobile] .headerName {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.window[data-mobile] .headerActions,
+.window[data-mobile] .mobileClose {
+    flex: 0 0 auto;
+}
+
+.window[data-mobile] .body,
+.window[data-mobile] .tabStrip,
+.window[data-mobile] .snippetsBar,
+.window[data-mobile] .sessionHost {
+    min-width: 0;
+}
+
+.window[data-mobile] .tab {
+    height: 36px;
+}
+
+.window[data-mobile] .tabClose {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    min-height: 30px;
+    opacity: 1;
+}
+
+.window[data-mobile] .tabStrip :global(.mantine-ActionIcon-root),
+.window[data-mobile] .snippetsBar :global(.mantine-ActionIcon-root) {
+    min-height: 34px;
+}
+
+.window[data-mobile] .snippetsBar :global(.mantine-Button-root) {
+    min-height: 34px;
+}
+
+.window[data-mobile] .screen,
+.window[data-mobile] .overlay,
+.window[data-mobile] .startScreen {
+    padding: 10px;
+}
+
+.window[data-mobile] .screen > * {
+    width: 100% !important;
+    min-width: 0;
+}
+
+.window[data-mobile] .connectionsGrid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+
+.window[data-mobile] .connectionsClose {
+    top: 4px;
+    right: 4px;
+    min-width: 36px;
+    min-height: 36px;
+}
+
+.window[data-mobile] .passcodeRoot {
+    width: 100%;
+    max-width: 364px;
+}
+
+.window[data-mobile] .passcodeSlots {
+    width: 100%;
+    gap: 4px;
+    justify-content: center;
+}
+
+.window[data-mobile] .passcodeSlot {
+    width: auto;
+    height: auto;
+    min-width: 0;
+    max-width: 42px;
+    aspect-ratio: 1;
+    flex: 1 1 0;
+}
+
+.window[data-mobile] .terminalHost :global(.xterm) {
+    padding: 4px 4px 4px 6px;
+}
+
+.window[data-mobile] .terminalHost :global(.xterm-viewport) {
+    overscroll-behavior-y: contain;
+}
+
+.window[data-mobile] .reconnectBar {
+    bottom: 60px;
+}
+
+.window[data-mobile] .resizeHandle,
+.window[data-compact-mobile] .snippetsBar,
+.window[data-compact-mobile] .statusBar {
+    display: none;
+}
+
+.mobileToolbar {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 4px;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
+    scrollbar-width: thin;
+    padding: 4px 6px;
+    border-top: 1px solid var(--mantine-color-dark-4);
+    background-color: var(--mantine-color-dark-6);
+}
+
+.mobileKey {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 38px;
+    padding: 4px 8px;
+    border: 1px solid var(--mantine-color-dark-3);
+    border-radius: var(--mantine-radius-sm);
+    background: var(--mantine-color-dark-5);
+    color: var(--mantine-color-gray-1);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    user-select: none;
+    cursor: pointer;
+}
+
+.mobileKey[aria-pressed='true'] {
+    border-color: var(--mantine-color-cyan-4);
+    color: var(--mantine-color-cyan-2);
+    background: var(--mantine-color-cyan-9);
+}
+
+.mobileKey:active {
+    background: var(--mantine-color-dark-3);
+}
+
+.mobileKey:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.mobileKey:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+}
+
+.mobilePaste {
+    padding: 14px;
+    min-width: 0;
+    border: 1px solid var(--mantine-color-dark-3);
+    border-radius: var(--mantine-radius-md);
+    background-color: var(--mantine-color-dark-6);
+}
+
+.window[data-mobile] .pendingTask {
+    flex: 0 0 auto;
+    max-height: 34%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 4px;
+}

@@ -1,0 +1,4 @@
+.privateKey {
+    -webkit-text-security: disc;
+    font-family: var(--mantine-font-family-monospace);
+}

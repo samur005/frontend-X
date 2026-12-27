@@ -1,5 +1,6 @@
 {
   "constants": {
+    "maintenance": "Maintenance",
     "home": "Home",
     "hosts": "Hosts",
     "nodes": "Nodes",
@@ -2014,6 +2015,16 @@
     "use-phrase": "Forgot your passcode?",
     "use-passcode": "Back to passcode",
     "connection-settings": "Settings",
+    "mobile-toolbar": "Terminal keys",
+    "show-keyboard": "Show keyboard",
+    "hide-keyboard": "Hide keyboard",
+    "scroll-up": "Scroll back one page",
+    "scroll-down": "Scroll forward one page",
+    "scroll-bottom": "Go to latest output",
+    "zoom-out": "Decrease font size",
+    "zoom-in": "Increase font size",
+    "paste-title": "Paste into terminal",
+    "paste-hint": "Review the text before sending it to the SSH session. Pasted commands may execute if they contain line breaks.",
     "resize": "Resize window",
     "retry": "Retry",
     "ticket-failed": "The panel refused to open a session.",

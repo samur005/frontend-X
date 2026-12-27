@@ -4,6 +4,8 @@ import { GetNodeInboundsHostsFeature } from '@features/ui/dashboard/nodes/get-no
 import { GetNodeLinkedHostsFeature } from '@features/ui/dashboard/nodes/get-node-linked-hosts'
 import { GetNodeUsersUsageFeature } from '@features/ui/dashboard/nodes/get-node-users-usage'
 import { OpenNodeSshFeature } from '@features/ui/dashboard/nodes/open-node-ssh'
+import { NodeInstallWizardFeature } from '@features/ui/dashboard/nodes/node-install-wizard/node-install-wizard.feature'
+import { NodeExtensionsFeature } from '@features/ui/dashboard/nodes/node-extensions/node-extensions.feature'
 import {
     ActionIcon,
     Badge,
@@ -312,6 +314,8 @@ export const NodeDetailsCardWidget = memo((props: IProps) => {
                     <Group gap="xs" justify="center">
                         <GetNodeGeocheckFeature node={node} />
                         <OpenNodeSshFeature node={node} />
+                        <NodeExtensionsFeature node={node} />
+                        <NodeInstallWizardFeature nodeUuid={node.uuid} compact />
                         <GetNodeUsersUsageFeature nodeUuid={node.uuid} />
                         <GetActiveSessionsOnNodeFeature nodeUuid={node.uuid} />
                     </Group>

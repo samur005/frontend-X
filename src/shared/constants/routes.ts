@@ -9,6 +9,7 @@ export const ROUTES = {
     DASHBOARD: {
         ROOT: '/dashboard',
         HOME: '/dashboard/home',
+        MAINTENANCE: '/dashboard/maintenance',
         OPEN_ENTITY: '/dashboard/open/:entity/:id',
         MANAGEMENT: {
             ROOT: '/dashboard/management',

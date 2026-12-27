@@ -1,5 +1,5 @@
 import NiceModal, { useModal } from '@ebay/nice-modal-react'
-import { ActionIcon, Box, FloatingWindow, Group, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Alert, Box, Button, FloatingWindow, Group, Text, Tooltip } from '@mantine/core'
 import { useHotkeys } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { GetNodeCommand } from '@remnawave/backend-contract'
@@ -15,6 +15,7 @@ import { sToMs } from '@shared/utils/time-utils'
 
 import type { ISshSnippet } from '@entities/ssh-vault'
 import { useSshVaultActions, useSshVaultStatus } from '@entities/ssh-vault'
+import type { SelfStealTask } from '@features/ui/dashboard/nodes/selfsteal-sites/selfsteal-command'
 
 import {
     SavedConnectionsList,
@@ -47,12 +48,14 @@ import {
 import { useTerminalFontActions } from './terminal-font.store'
 import { useIsVaultGateOpen, VaultGate } from './vault/vault-gate'
 import { TrafficLights } from './window/traffic-lights'
+import { useIsMobileSsh, useMobileSshViewport } from './window/use-mobile-ssh'
 import { defaultGeometry, IWindowGeometry, useWindowGeometry } from './window/use-window-geometry'
 
 const SSH_TERMINAL_LOCK = 'rw-ssh-terminal'
 
 interface IProps {
     node?: GetNodeCommand.Response['response']
+    pendingSelfsteal?: SelfStealTask
 }
 
 interface IWindowProps {
@@ -60,11 +63,15 @@ interface IWindowProps {
     modal: ReturnType<typeof useModal>
     node?: GetNodeCommand.Response['response']
     onGeometryChange: (geometry: IWindowGeometry) => void
+    pendingSelfsteal?: SelfStealTask
 }
 
 const SshTerminalWindow = (props: IWindowProps) => {
-    const { geometry, modal, node, onGeometryChange } = props
-    const { t } = useTranslation()
+    const { geometry, modal, node, onGeometryChange, pendingSelfsteal } = props
+    const { t, i18n } = useTranslation()
+    const ru = i18n.language.startsWith('ru')
+    const isMobile = useIsMobileSsh()
+    const mobileViewport = useMobileSshViewport(isMobile)
 
     const vaultStatus = useSshVaultStatus()
     const instanceLock = useSingleInstanceLock(SSH_TERMINAL_LOCK)
@@ -79,11 +86,12 @@ const SshTerminalWindow = (props: IWindowProps) => {
         toggleMaximized,
         toggleMinimized,
         windowProps
-    } = useWindowGeometry(geometry, onGeometryChange)
+    } = useWindowGeometry(geometry, onGeometryChange, isMobile)
     const [isManagingVault, setIsManagingVault] = useState(false)
     const [snippets, setSnippets] = useState<ISshSnippet[]>([])
     const [isEditingSnippets, setIsEditingSnippets] = useState(false)
     const [isPickingConnection, setIsPickingConnection] = useState(false)
+    const [siteTask, setSiteTask] = useState<SelfStealTask | null>(pendingSelfsteal ?? null)
 
     const tabs = useSshTabs()
     const activeId = useSshActiveTabId()
@@ -113,6 +121,7 @@ const SshTerminalWindow = (props: IWindowProps) => {
 
     useEffect(() => {
         addTabForNode()
+        setSiteTask(pendingSelfsteal ?? null)
     }, [modal.args])
 
     const stopSessions = useEffectEvent(() => {
@@ -244,9 +253,14 @@ const SshTerminalWindow = (props: IWindowProps) => {
     return (
         <FloatingWindow
             className={classes.window}
+            data-compact-mobile={isMobile && mobileViewport.compact ? true : undefined}
+            data-mobile={isMobile || undefined}
             data-ssh-window
             ref={registerShard}
             {...windowProps}
+            constrainToViewport={!isMobile}
+            enabled={!isMobile}
+            style={mobileViewport.style}
             dragHandleSelector={`.${classes.header}`}
             excludeDragHandleSelector="button"
             radius="md"
@@ -263,29 +277,36 @@ const SshTerminalWindow = (props: IWindowProps) => {
             >
                 <TrafficLights
                     isMaximized={isMaximized}
+                    isMobile={isMobile}
                     isMinimized={isMinimized}
                     onClose={close}
                     onToggleMaximized={toggleMaximized}
                     onToggleMinimized={toggleMinimized}
                 />
 
-                <TbTerminal2 color="var(--mantine-color-cyan-4)" size={16} />
+                <TbTerminal2
+                    className={classes.headerIcon}
+                    color="var(--mantine-color-cyan-4)"
+                    size={16}
+                />
 
-                <Text fw={600} size="sm" truncate>
-                    {tabs.find((tab) => tab.id === activeId)?.node.name ?? ''}
+                <Text className={classes.headerName} fw={600} size="sm" truncate>
+                    {tabs.find((tab) => tab.id === activeId)?.node.name ??
+                        (isMobile ? t('node-ssh.title') : '')}
                 </Text>
-                <Text c="dimmed" size="xs" truncate>
+                <Text c="dimmed" className={classes.headerSubtitle} size="xs" truncate>
                     {t('node-ssh.title')}
                 </Text>
 
                 {hasInstance ? (
-                    <Group gap={4} ml="auto" wrap="nowrap">
+                    <Group className={classes.headerActions} gap={4} ml="auto" wrap="nowrap">
                         {vaultStatus === 'unlocked' && (
                             <Tooltip label={t('node-ssh.connections-title')} withArrow>
                                 <ActionIcon
+                                    aria-label={t('node-ssh.connections-title')}
                                     color={isPickingConnection ? 'cyan' : 'gray'}
                                     onClick={() => void openSavedConnections()}
-                                    size="sm"
+                                    size={isMobile ? 'lg' : 'sm'}
                                     variant="subtle"
                                 >
                                     <TbServer size={15} />
@@ -294,12 +315,13 @@ const SshTerminalWindow = (props: IWindowProps) => {
                         )}
                         <Tooltip label={t('node-ssh.vault-manage')} withArrow>
                             <ActionIcon
+                                aria-label={t('node-ssh.vault-manage')}
                                 color={isManagingVault ? 'cyan' : 'gray'}
                                 onClick={() => {
                                     closeOverlays()
                                     setIsManagingVault((value) => !value)
                                 }}
-                                size="sm"
+                                size={isMobile ? 'lg' : 'sm'}
                                 variant="subtle"
                             >
                                 <TbShieldLock size={15} />
@@ -308,12 +330,13 @@ const SshTerminalWindow = (props: IWindowProps) => {
                         {status?.stage === 'session' && (
                             <Tooltip label={t('node-ssh.connection-settings')} withArrow>
                                 <ActionIcon
+                                    aria-label={t('node-ssh.connection-settings')}
                                     color="gray"
                                     onClick={() => {
                                         tabActions.getHandle(activeId)?.showSettings()
                                         closeOverlays()
                                     }}
-                                    size="sm"
+                                    size={isMobile ? 'lg' : 'sm'}
                                     variant="subtle"
                                 >
                                     <TbSettings size={15} />
@@ -387,6 +410,29 @@ const SshTerminalWindow = (props: IWindowProps) => {
                 </AnimatePresence>
             </Box>
 
+            {siteTask && activeId === siteTask.nodeUuid && !isMinimized && !isVaultGateOpen && (
+                <Alert className={classes.pendingTask} color="teal" m="xs" title={siteTask.title} variant="light">
+                    <Text size="xs">
+                        {status?.isConnected
+                            ? `${status.target.username}@${status.target.host}:${status.target.port}`
+                            : (ru ? 'Сначала подключитесь к выбранной ноде.' : 'Connect to the selected node first.')}
+                    </Text>
+                    <Text size="xs" mb={6}>
+                        {ru ? 'Убедитесь, что это нужная нода и терминал открыт на приглашении shell.' : 'Verify the node and that the terminal is at a shell prompt.'}
+                    </Text>
+                    <Group gap="xs">
+                        <Button size="xs" disabled={!status?.isConnected || status.stage !== 'session' || status.target.username !== 'root'} onClick={()=>{
+                            // This is a fixed, validated command from the local catalog and the explicit operator selection.
+                            if (activeId !== siteTask.nodeUuid || !status?.isConnected || status.target.username !== 'root') return
+                            const handle=tabActions.getHandle(activeId)
+                            if (!handle) return
+                            handle.write(siteTask.command)
+                            setSiteTask(null)
+                        }}>{ru?'Выполнить на ноде':'Execute on node'}</Button>
+                        <Button size="xs" variant="subtle" color="gray" onClick={()=>setSiteTask(null)}>{ru?'Отменить':'Cancel'}</Button>
+                    </Group>
+                </Alert>
+            )}
             {status?.stage === 'session' && !isMinimized && (
                 <SnippetsBar
                     onManage={() => {
@@ -419,10 +465,12 @@ const SshTerminalWindow = (props: IWindowProps) => {
                 </Group>
             )}
 
-            <FloatingWindow.ResizeHandle
-                aria-label={t('node-ssh.resize')}
-                className={classes.resizeHandle}
-            />
+            {!isMobile && (
+                <FloatingWindow.ResizeHandle
+                    aria-label={t('node-ssh.resize')}
+                    className={classes.resizeHandle}
+                />
+            )}
         </FloatingWindow>
     )
 }
@@ -440,6 +488,7 @@ export const NodeSshTerminalWindow = NiceModal.create((props: IProps) => {
                 modal={modal}
                 node={props.node}
                 onGeometryChange={setGeometry}
+                pendingSelfsteal={props.pendingSelfsteal}
             />
         </SshTabsProvider>
     )

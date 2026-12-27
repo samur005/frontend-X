@@ -1,8 +1,10 @@
+import { NodeInstallWizardFeature } from '@features/ui/dashboard/nodes/node-install-wizard/node-install-wizard.feature'
 import { Alert, Badge, Button, Code, Group, Paper, Stack, Text } from '@mantine/core'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TbAlertCircle, TbCheck, TbLink, TbX } from 'react-icons/tb'
 
+import { SshEnrollmentFeature } from '@features/ui/dashboard/nodes/ssh-enrollment/ssh-enrollment.feature'
 import { showModal } from '@shared/_modals/show-modal'
 import { useGetNode } from '@shared/api/hooks'
 import { LottieLinkShared } from '@shared/ui/lotties'
@@ -140,6 +142,9 @@ export const CreateNodeStep3Status = ({ nodeUuid, onClose }: IProps) => {
                     <Code color="dark.7">{errorMessage}</Code>
                 </Alert>
             )}
+
+            {node && <SshEnrollmentFeature nodeUuid={node.uuid} nodeName={node.name}/>}
+            {node && <NodeInstallWizardFeature nodeUuid={node.uuid}/>}
 
             <Group gap="md" justify="space-between" mt="auto">
                 <Button color="gray" leftSection={<TbX size={18} />} onClick={onClose} size="md">

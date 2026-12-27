@@ -23,6 +23,7 @@ import { SectionCard } from '@shared/ui/section-card'
 import { INodeKeyInfo } from '@entities/ssh-vault'
 
 import classes from '../NodeSshTerminal.module.css'
+import { useIsMobileSsh } from '../window/use-mobile-ssh'
 
 export interface INodeIp {
     ip: string
@@ -43,6 +44,7 @@ export const ConnectionSetupScreen = (props: IProps) => {
     const { initial, nodeAddress, nodeIps, nodeKey, onConnect, onOpenKeyImport, onRegenerateKey } =
         props
     const { t } = useTranslation()
+    const isMobile = useIsMobileSsh()
 
     const [username, setUsername] = useState(initial.username)
     const [host, setHost] = useState(initial.host === nodeAddress ? '' : initial.host)
@@ -96,7 +98,7 @@ export const ConnectionSetupScreen = (props: IProps) => {
                         value={nodeKey.publicKey}
                     />
 
-                    <Group gap="xs" wrap="nowrap">
+                    <Group gap="xs" wrap={isMobile ? 'wrap' : 'nowrap'}>
                         <Badge color="gray" size="sm" variant="soft">
                             {nodeKey.algo}
                         </Badge>
@@ -139,7 +141,11 @@ export const ConnectionSetupScreen = (props: IProps) => {
                             value={username}
                         />
                         <Autocomplete
-                            comboboxProps={{ position: 'bottom-start', width: 320, zIndex: 500 }}
+                            comboboxProps={{
+                                position: 'bottom-start',
+                                width: isMobile ? 'target' : 320,
+                                zIndex: 500
+                            }}
                             data={ipOptions}
                             label={t('node-ssh.host')}
                             leftSection={

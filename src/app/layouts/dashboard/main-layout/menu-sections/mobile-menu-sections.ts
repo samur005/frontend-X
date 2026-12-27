@@ -22,6 +22,7 @@ import {
     TbRadar2,
     TbReportAnalytics,
     TbRoute,
+    TbTools,
     TbWebhook
 } from 'react-icons/tb'
 
@@ -255,6 +256,12 @@ export const useMobileMenuSections = (): MenuItem[] => {
             header: t('constants.tools'),
             id: 'tools',
             section: [
+                {
+                    name: t('constants.maintenance'),
+                    href: ROUTES.DASHBOARD.MAINTENANCE,
+                    icon: TbTools,
+                    id: 'maintenance'
+                },
                 {
                     name: t('constants.hwid-inspector'),
                     href: ROUTES.DASHBOARD.TOOLS.HWID_INSPECTOR,

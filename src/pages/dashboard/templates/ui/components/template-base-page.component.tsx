@@ -6,6 +6,8 @@ import {
 import { TemplatesGridWidget } from '@widgets/dashboard/templates/templates-grid/templates-grid.widget'
 import { TemplatesSpotlightWidget } from '@widgets/dashboard/templates/templates-spotlight'
 import { motion } from 'motion/react'
+import { Card, Stack } from '@mantine/core'
+import { ClientAutoBalancerWidget } from '@widgets/dashboard/node-extensions/client-auto-balancer.widget'
 
 import { Page, PageHeaderShared } from '@shared/ui'
 import { getCoreLogoFromType } from '@shared/ui/get-core-logo-from-type'
@@ -32,7 +34,10 @@ export const TemplateBasePageComponent = (props: Props) => {
                 initial={{ opacity: 0 }}
                 transition={{ duration: 0.5 }}
             >
-                <TemplatesGridWidget templates={templates} type={type} />
+                <Stack>
+                    {type === 'XRAY_JSON' && <Card withBorder p="md"><ClientAutoBalancerWidget global /></Card>}
+                    <TemplatesGridWidget templates={templates} type={type} />
+                </Stack>
             </motion.div>
 
             <TemplatesSpotlightWidget templates={templates} />
