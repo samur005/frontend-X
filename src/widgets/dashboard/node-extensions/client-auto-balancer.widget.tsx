@@ -1,6 +1,6 @@
 import {
     Alert, Badge, Button, Card, Group, Loader, Modal, MultiSelect, Radio, ScrollArea,
-    Select, Stack, Switch, Text, TextInput
+    Select, Stack, Switch, Text, TextInput, Textarea, Checkbox
 } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
@@ -19,6 +19,8 @@ import {
 } from './client-auto-balancer.model'
 import type { AutoBalancerSettings, AutoBalancerStrategy, PreviewStatus } from './client-auto-balancer.model'
 import { createBalancerTemplate, newTemplateName, newTemplateSchema } from './client-auto-balancer-template.model'
+import { applyPreset, validatePresetInput } from './client-auto-balancer-presets.model'
+import type { Preset, PresetInput } from './client-auto-balancer-presets.model'
 
 const queryKey = ['client-auto-balancer-default-template']
 const listQueryKey = ['client-auto-balancer-template-list']
@@ -222,12 +224,52 @@ function BalancerForm({ template, onSaved }: { template: Template; onSaved: () =
     </Stack>
 }
 
+const PRESET_OPTIONS = [
+    { value:'stable', label:'Стабильный (leastLoad)' },
+    { value:'ping', label:'Минимальный пинг (leastPing)' },
+    { value:'roundRobin', label:'По очереди (roundRobin)' },
+    { value:'ru', label:'Россия напрямую' },
+    { value:'full', label:'Полный VPN' },
+    { value:'manual', label:'Ручной' }
+]
+const PRESET_DESCRIPTIONS: Record<Preset,string> = {
+    stable:'leastLoad. DNS и маршрутизация основы сохраняются.',
+    ping:'leastPing. DNS и маршрутизация основы сохраняются.',
+    roundRobin:'roundRobin. DNS и маршрутизация основы сохраняются.',
+    ru:'leastLoad. Локальная сеть, российские домены и geoip:ru напрямую, остальное через VPN. Старые правила заменяются; DNS сохраняется. Требуются актуальные geosite/geoip на клиенте.',
+    full:'leastLoad. Только локальная сеть напрямую (плюс указанный белый список); остальное через VPN. Старые правила заменяются, DNS сохраняется.',
+    manual:'Настройте алгоритм, пул, DNS и правила. Пустой JSON сохраняет соответствующие настройки основы.'
+}
 function BalancerSettingsModal({ onClose }: { onClose: () => void }) {
     const queryClient = useQueryClient()
     const [creating, setCreating] = useState(false)
     const [newName, setNewName] = useState('')
     const [base, setBase] = useState<string | null>(null)
     const [copyWarning, setCopyWarning] = useState(false)
+    const [preset, setPreset] = useState<Preset>('stable')
+    const [presetStrategy, setPresetStrategy] = useState<AutoBalancerStrategy>('leastLoad')
+    const [presetPool, setPresetPool] = useState<'all' | 'selected'>('all')
+    const [presetHosts, setPresetHosts] = useState<string[]>([])
+    const [presetDns, setPresetDns] = useState('')
+    const [presetRules, setPresetRules] = useState('')
+    const [whitelist, setWhitelist] = useState('')
+    const [inheritDirect, setInheritDirect] = useState(false)
+    const hostsQuery = useGetHosts()
+    const profilesQuery = useGetConfigProfiles()
+    const hostOptions = previewBalancerHosts(hostsQuery.data ?? [], new Map((profilesQuery.data?.configProfiles ?? []).flatMap((profile) =>
+        profile.inbounds.map((inbound): [string,string] => [inbound.uuid,inbound.tag]))), new Set(), {})
+        .filter((host)=>host.status==='eligible').map((host)=>({value:host.uuid,label:host.remark + ' · ' + host.uuid.slice(0,8)}))
+    const replaceRules = preset === 'ru' || preset === 'full' || (preset === 'manual' && !!presetRules.trim())
+    const presetInput: PresetInput = {
+        preset, settings: { name: DEFAULT_BALANCER_NAME, strategy:presetStrategy,
+            ...(preset === 'manual' && presetPool === 'selected' ? {includeHostUuids:presetHosts} : {}) },
+        whitelist, inheritDirect:replaceRules && inheritDirect, dns:presetDns, rules:presetRules
+    }
+    let presetError: string | null = null
+    try {
+        if (preset === 'manual' && presetPool === 'selected' && presetHosts.length < 2) throw Error('Выберите минимум два хоста')
+        validatePresetInput(presetInput)
+    } catch (error) { presetError = error instanceof Error ? error.message : 'Проверьте параметры заготовки' }
     const templates = useQuery({ queryKey: listQueryKey, queryFn: getXrayTemplates })
     const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null)
     const uuid = selectedTemplate ?? templates.data?.find((item) => item.name === 'Default')?.uuid ?? ''
@@ -251,9 +293,12 @@ function BalancerSettingsModal({ onClose }: { onClose: () => void }) {
                 const result = templateSchema.parse((await instance.patch('/api/subscription-templates', {
                     uuid: id, templateJson: content
                 })).data).response
-                if (result.uuid !== id) throw new Error('Панель не подтвердила копирование')
+                if (result.uuid !== id || !isBalancerActive(result.templateJson) ||
+                    JSON.stringify(readBalancerSettings(result.templateJson)) !== JSON.stringify(readBalancerSettings(content))) {
+                    throw new Error('Панель не подтвердила сохранение заготовки')
+                }
             }
-        }),
+        }, (content) => applyPreset(content,presetInput)),
         retry: false,
         onSuccess: ({ template: created, copyFailed }) => {
             queryClient.setQueryData<typeof list>(listQueryKey, (previous) => [
@@ -265,11 +310,11 @@ function BalancerSettingsModal({ onClose }: { onClose: () => void }) {
             void queryClient.invalidateQueries({ queryKey: listQueryKey })
             void queryClient.invalidateQueries({ queryKey: templateQueryKey(created.uuid) })
             void queryClient.invalidateQueries({ queryKey: ['subscriptionTemplate'] })
-            notifications.show({ message: copyFailed ? 'Шаблон создан, но копирование не подтверждено.' : 'Шаблон создан. Настройте автовыбор.', color: copyFailed ? 'yellow' : 'teal' })
+            notifications.show({ message: copyFailed ? 'Шаблон создан, но сохранение заготовки не подтверждено.' : 'Шаблон создан с выбранной заготовкой.', color: copyFailed ? 'yellow' : 'teal' })
         },
-        onError: () => {
+        onError: (error) => {
             void queryClient.invalidateQueries({ queryKey: listQueryKey })
-            notifications.show({ message: 'Создание не подтверждено. Проверьте обновлённый список перед повтором.', color: 'red' })
+            notifications.show({ message: error instanceof Error ? error.message : 'Создание не подтверждено. Проверьте список.', color: 'red' })
         }
     })
     const mobile = useMediaQuery('(max-width: 48em)')
@@ -287,7 +332,9 @@ function BalancerSettingsModal({ onClose }: { onClose: () => void }) {
                     value={uuid || null} onChange={(value) => { setSelectedTemplate(value); setCopyWarning(false) }} allowDeselect={false} disabled={creating}
                     description="Настройка применяется к подпискам, использующим выбранный шаблон." />
                 {!creating ? <Button variant="light" onClick={() => {
-                    setNewName(''); setBase(uuid || null); setCreating(true); setCopyWarning(false)
+                    setNewName(''); setBase(uuid || null); setCreating(true); setCopyWarning(false);
+                    setPreset('stable'); setPresetStrategy('leastLoad'); setPresetPool('all'); setPresetHosts([]);
+                    setPresetDns(''); setPresetRules(''); setWhitelist(''); setInheritDirect(false)
                 }}>+ Создать шаблон</Button> :
                     <Card withBorder>
                         <Stack gap="sm">
@@ -298,14 +345,39 @@ function BalancerSettingsModal({ onClose }: { onClose: () => void }) {
                             <Select label="Основа" data={[{ value: 'builtin', label: 'Стандартная конфигурация' }, ...options]}
                                 value={base ?? 'builtin'} onChange={(value) => setBase(value === 'builtin' ? null : value)}
                                 allowDeselect={false} disabled={create.isPending} />
-                            <Alert color="blue">Создаётся отдельный шаблон. Существующие подписки и хосты не переназначаются автоматически.</Alert>
+                            <Select label="Готовая заготовка" data={PRESET_OPTIONS} value={preset}
+                                onChange={(value) => { if (value) setPreset(value as Preset) }} allowDeselect={false}
+                                disabled={create.isPending} description={PRESET_DESCRIPTIONS[preset]} />
+                            {preset === 'manual' && <>
+                                <Select label="Алгоритм" data={STRATEGIES} value={presetStrategy}
+                                    onChange={(value)=>{if(value) setPresetStrategy(value as AutoBalancerStrategy)}} allowDeselect={false} disabled={create.isPending} />
+                                <Radio.Group label="Участники пула" value={presetPool} onChange={(value)=>setPresetPool(value as 'all' | 'selected')}>
+                                    <Stack gap="xs"><Radio value="all" label="Все подходящие хосты, включая новые" disabled={create.isPending} />
+                                    <Radio value="selected" label="Только выбранные" disabled={create.isPending} /></Stack>
+                                </Radio.Group>
+                                {presetPool === 'selected' && <MultiSelect label="Хосты (минимум два)" data={hostOptions} value={presetHosts}
+                                    onChange={setPresetHosts} searchable disabled={create.isPending || hostsQuery.isPending || profilesQuery.isPending} />}
+                                <Textarea label="DNS (объект JSON)" placeholder={'{"servers":["1.1.1.1"],"queryStrategy":"UseIP"}'}
+                                    value={presetDns} onChange={(event)=>setPresetDns(event.currentTarget.value)} autosize minRows={2} maxRows={8} disabled={create.isPending} />
+                                <Textarea label="Правила маршрутизации (массив JSON)" description="Теги proxy, direct, block. Безусловное правило — только proxy. Пусто = сохранить правила основы."
+                                    placeholder={'[{"type":"field","domain":["domain:example.org"],"outboundTag":"direct"}]'}
+                                    value={presetRules} onChange={(event)=>setPresetRules(event.currentTarget.value)} autosize minRows={3} maxRows={12} disabled={create.isPending} />
+                            </>}
+                            <Textarea label="Белый список → напрямую" description="Один домен, Xray-маска, IP или CIDR на строку. Исключения из VPN; применяются перед завершающим правилом proxy."
+                                placeholder={'example.org\nfull:example.net\n192.168.10.0/24'} value={whitelist}
+                                onChange={(event)=>setWhitelist(event.currentTarget.value)} autosize minRows={3} maxRows={10} disabled={create.isPending} />
+                            {replaceRules ? <Checkbox label="Сохранить прямые правила для доменов/IP из выбранной основы" checked={inheritDirect}
+                                onChange={(event)=>setInheritDirect(event.currentTarget.checked)} disabled={create.isPending} /> :
+                                <Text size="xs" c="dimmed">Существующие правила основы, в том числе direct, будут сохранены.</Text>}
+                            {presetError && <Alert color="yellow">{presetError}</Alert>}
+                            <Alert color="blue">Создаётся отдельный шаблон. Существующие подписки и хосты не переназначаются автоматически. Автовыбор появляется при наличии минимум двух подходящих хостов в конкретной подписке.</Alert>
                             <Group justify="flex-end">
                                 <Button variant="default" disabled={create.isPending} onClick={() => setCreating(false)}>Отмена</Button>
-                                <Button disabled={!!nameError} loading={create.isPending} onClick={() => create.mutate()}>Создать</Button>
+                                <Button disabled={!!nameError || !!presetError} loading={create.isPending} onClick={() => create.mutate()}>Создать</Button>
                             </Group>
                         </Stack>
                     </Card>}
-                {copyWarning && <Alert color="yellow">Шаблон создан, но копирование основы не подтверждено. Проверьте его содержимое перед применением.</Alert>}
+                {copyWarning && <Alert color="yellow">Шаблон создан, но сохранение заготовки не подтверждено. Проверьте его содержимое перед применением.</Alert>}
                 {!creating && (!uuid ? <Alert color="yellow">Нет доступных шаблонов.</Alert> : template.isPending ? <Loader size="sm" /> :
                     template.isError || !template.data ? <Alert color="red">Не удалось загрузить шаблон.</Alert> :
                     <BalancerForm key={uuid} template={template.data} onSaved={onClose} />)}

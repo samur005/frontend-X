@@ -18,14 +18,17 @@ export async function createBalancerTemplate(
         read: (uuid: string) => Promise<TemplateJson>
         create: (name: string) => Promise<CreatedTemplate>
         copy: (uuid: string, content: TemplateJson) => Promise<void>
-    }
+    },
+    transform?: (content: TemplateJson) => TemplateJson
 ): Promise<{ template: CreatedTemplate; copyFailed: boolean }> {
     const validName = newTemplateName.parse(name)
-    const baseContent = base ? await api.read(base) : null
+    const source = base ? await api.read(base) : null
+    const baseContent = source && transform ? transform(source) : source
     const template = await api.create(validName)
-    if (!baseContent) return { template, copyFailed: false }
+    if (!baseContent && !transform) return { template, copyFailed: false }
     try {
-        await api.copy(template.uuid, baseContent)
+        const content = baseContent ?? transform!(await api.read(template.uuid))
+        await api.copy(template.uuid, content)
         return { template, copyFailed: false }
     } catch {
         return { template, copyFailed: true }
