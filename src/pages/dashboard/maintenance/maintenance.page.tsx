@@ -3,9 +3,10 @@ import { modals } from '@mantine/modals'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router'
-import { TbAlertCircle, TbArchive, TbChecks, TbCloudDownload, TbNetwork, TbRefresh, TbServer, TbShieldCheck, TbTools, TbWorld } from 'react-icons/tb'
+import { Link, useSearchParams } from 'react-router'
+import { TbAlertCircle, TbArrowLeft, TbArchive, TbChecks, TbCloudDownload, TbNetwork, TbRefresh, TbServer, TbShieldCheck, TbTools, TbWorld } from 'react-icons/tb'
 import { Page, PageHeaderShared } from '@shared/ui'
+import { ROUTES } from '@shared/constants'
 import { downloadBackup, executeMaintenance, getMaintenanceStatus } from './maintenance.api'
 import { getMaintenanceText, type TextKey, type Translate } from './maintenance.locales'
 import { MaintenanceSection } from './maintenance.sections'
@@ -28,8 +29,8 @@ function ManualGuidance({action,result,t}:{action?:Operation;result:unknown;t:Tr
     return <Stack gap="xs"><Text size="sm">{t('manualIntro')}</Text><Group><Code>rr</Code><CopyButton value="rr">{({copied,copy})=><Button variant="light" size="xs" onClick={copy}>{t(copied?'copied':'copy')}</Button>}</CopyButton><Code>{command||menu||'—'}</Code></Group></Stack>
 }
 
-export function MaintenancePage() {
-    const { i18n } = useTranslation()
+export function MaintenancePage({ backToAdvanced = false }: { backToAdvanced?: boolean } = {}) {
+    const { t: translate, i18n } = useTranslation()
     const t=getMaintenanceText(i18n.resolvedLanguage||i18n.language||'en')
     const queryClient=useQueryClient()
     const [params,setParams]=useSearchParams()
@@ -116,6 +117,7 @@ export function MaintenancePage() {
     return <Page title={t('title')}>
         <PageHeaderShared title={t('title')} description={t('description')} icon={<TbTools size={24}/>} actions={<Tooltip label={t('refresh')} withArrow><ActionIcon size="input-md" variant="light" aria-label={t('refresh')} loading={caps.isFetching||status.isFetching} onClick={refresh}><TbRefresh size={24}/></ActionIcon></Tooltip>}/>
         <Stack gap="md">
+            {backToAdvanced && <Button component={Link} to={ROUTES.DASHBOARD.TOOLS.ADVANCED} variant="subtle" leftSection={<TbArrowLeft size={17}/>} style={{alignSelf:'flex-start'}}>{translate('constants.advanced-tools')}</Button>}
             {notice&&<Alert variant="light" color={notice.kind==='error'?'red':notice.kind==='manual'?'yellow':'teal'} withCloseButton onClose={()=>setNotice(null)} icon={<TbAlertCircle size={18}/>} title={notice.kind==='manual'?t('manual'):notice.kind==='completed'?t('jobSucceeded'):t('jobFailed')}>
                 {notice.kind==='manual'?<ManualGuidance action={notice.action} result={notice.result} t={t}/>:notice.kind==='completed'?t('operationComplete'):t(notice.download?'downloadFailed':'operationFailed')}
             </Alert>}

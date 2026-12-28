@@ -38,6 +38,8 @@ export const ROUTES = {
         },
         TOOLS: {
             ROOT: '/dashboard/tools',
+            ADVANCED: '/dashboard/tools/advanced',
+            ADVANCED_MAINTENANCE: '/dashboard/tools/advanced/maintenance',
             HWID_INSPECTOR: '/dashboard/tools/hwid-inspector',
             SRH_INSPECTOR: '/dashboard/tools/srh-inspector',
             TORRENT_BLOCKER_REPORTS: '/dashboard/tools/torrent-blocker-reports',

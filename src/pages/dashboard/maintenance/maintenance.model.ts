@@ -21,7 +21,7 @@ export const operationActions = [
 ] as const
 export type Operation = (typeof operationActions)[number]
 export type StatusAction = (typeof statusActions)[Section]
-export type Action = Operation | StatusAction | 'capabilities' | 'job.status' | 'backup.list' | 'bridge.catalog' | 'bridge.plan' | 'bridge.apply' | 'bridge.recover' | 'ssh.enrollment.status' | 'ssh.enrollment.inspect' | 'ssh.enrollment.apply' | 'nodeinstall.catalog' | 'nodeinstall.plan' | 'nodeinstall.apply' | 'nodeinstall.recover'
+export type Action = Operation | StatusAction | 'capabilities' | 'job.status' | 'backup.list' | 'backup.restore.status' | 'backup.restore.plan' | 'backup.restore.cache.plan' | 'backup.restore.apply' | 'backup.restore.recover' | 'bridge.catalog' | 'bridge.plan' | 'bridge.apply' | 'bridge.recover' | 'ssh.enrollment.status' | 'ssh.enrollment.inspect' | 'ssh.enrollment.apply' | 'nodeinstall.catalog' | 'nodeinstall.plan' | 'nodeinstall.apply' | 'nodeinstall.recover' | 'warp.status' | 'warp.check' | 'warp.plan' | 'warp.apply' | 'warp.recover' | 'subscriptionpage.status' | 'subscriptionpage.plan' | 'subscriptionpage.apply' | 'subscriptionpage.recover' | 'subscriptionrules.status' | 'subscriptionrules.plan' | 'subscriptionrules.apply' | 'subscriptionrules.recover' | 'telegram.status' | 'telegram.configure' | 'telegram.test' | 'telegram.send' | 'telegram.age.install' | 'telegram.proxy.save' | 'telegram.proxy.start' | 'telegram.proxy.stop' | 'telegram.proxy.remove' | 'telegram.proxy.test' | 'tunnels.management.catalog' | 'tunnels.management.plan' | 'tunnels.management.apply' | 'tunnels.management.status' | 'tunnels.management.disable' | 'tunnels.cascade.catalog' | 'tunnels.cascade.plan' | 'tunnels.cascade.apply' | 'tunnels.cascade.status' | 'tunnels.cascade.recover'
 export type Data = Record<string, unknown>
 export const parseSection = (value: string | null): Section =>
     sections.includes(value as Section) ? value as Section : 'components'
@@ -29,7 +29,7 @@ export const parseSection = (value: string | null): Section =>
 export const asRecord = (value: unknown): Data => value && typeof value === 'object' && !Array.isArray(value) ? value as Data : {}
 export const asRows = (value: unknown): Data[] => Array.isArray(value) ? value.slice(0, 250).map(asRecord).filter(row => Object.keys(row).length > 0) : []
 export const safeLabel = (value: unknown): string => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 160) : typeof value === 'number' && Number.isFinite(value) ? String(value) : ''
-const allowedActions = new Set<string>([...Object.values(statusActions), ...operationActions, 'capabilities', 'job.status', 'backup.list', 'bridge.catalog', 'bridge.plan', 'bridge.apply', 'bridge.recover', 'ssh.enrollment.status', 'ssh.enrollment.inspect', 'ssh.enrollment.apply', 'nodeinstall.catalog', 'nodeinstall.plan', 'nodeinstall.apply', 'nodeinstall.recover'])
+const allowedActions = new Set<string>([...Object.values(statusActions), ...operationActions, 'capabilities', 'job.status', 'backup.list', 'backup.restore.status', 'backup.restore.plan', 'backup.restore.cache.plan', 'backup.restore.apply', 'backup.restore.recover', 'bridge.catalog', 'bridge.plan', 'bridge.apply', 'bridge.recover', 'ssh.enrollment.status', 'ssh.enrollment.inspect', 'ssh.enrollment.apply', 'nodeinstall.catalog', 'nodeinstall.plan', 'nodeinstall.apply', 'nodeinstall.recover', 'warp.status', 'warp.check', 'warp.plan', 'warp.apply', 'warp.recover', 'subscriptionpage.status', 'subscriptionpage.plan', 'subscriptionpage.apply', 'subscriptionpage.recover', 'subscriptionrules.status', 'subscriptionrules.plan', 'subscriptionrules.apply', 'subscriptionrules.recover', 'telegram.status', 'telegram.configure', 'telegram.test', 'telegram.send', 'telegram.age.install', 'telegram.proxy.save', 'telegram.proxy.start', 'telegram.proxy.stop', 'telegram.proxy.remove', 'telegram.proxy.test', 'tunnels.management.catalog', 'tunnels.management.plan', 'tunnels.management.apply', 'tunnels.management.status', 'tunnels.management.disable', 'tunnels.cascade.catalog', 'tunnels.cascade.plan', 'tunnels.cascade.apply', 'tunnels.cascade.status', 'tunnels.cascade.recover'])
 export const parseCapabilities = (value: unknown): Set<Action> => {
     const result = asRecord(value)
     return new Set(Array.isArray(result.supportedActions) ? result.supportedActions.filter((a): a is Action => typeof a === 'string' && allowedActions.has(a)) : [])
@@ -38,6 +38,43 @@ export const parseCapabilities = (value: unknown): Set<Action> => {
 export function isBackupId(id: unknown): id is string {
     return typeof id === 'string' && /^rwx-\d{8}T\d{6}Z-[a-f0-9]{12}\.tar\.gz$/.test(id)
 }
+export const isRestorePlanId = (id: unknown): id is string => typeof id === 'string' && /^[a-f0-9]{16}$(?![\s\S])/.test(id)
+export const isRestoreSha256 = (id: unknown): id is string => typeof id === 'string' && /^[a-f0-9]{64}$(?![\s\S])/.test(id)
+export type PendingRestore = { backupId: string; restorePlanId: string }
+export function parsePendingRestore(value: unknown): PendingRestore | null {
+    const row=asRecord(value)
+    return Object.keys(row).length===2 && isBackupId(row.backupId) && isRestorePlanId(row.restorePlanId)
+        ? {backupId:row.backupId,restorePlanId:row.restorePlanId} : null
+}
+export function restoreApplyPayload(supported: Set<Action>, plan: unknown, selected: unknown): {backupId:string;sha256:string;restorePlanId:string} | null {
+    const row=asRecord(plan)
+    if (!supported.has('backup.restore.apply') || !isBackupId(selected) || row.backupId!==selected || row.status!=='ok'
+        || row.archiveSha256Verified!==true || row.manifestValid!==true || row.tocListed!==true || row.samePostgresMajor!==true
+        || row.sameConfigDatabaseCandidate!==true || row.restoreRehearsed!==true || row.applyEnabled!==true
+        || !isRestoreSha256(row.sha256) || !isRestorePlanId(row.restorePlanId)) return null
+    return {backupId:selected,sha256:row.sha256,restorePlanId:row.restorePlanId}
+}
+export function restoreStatusMatches(value:unknown,pending:PendingRestore):boolean {
+    const row=asRecord(value)
+    return row.restorePlanId===pending.restorePlanId && (!Object.hasOwn(row,'backupId') || row.backupId===pending.backupId)
+}
+const restoreFinishedPhases = new Set(['completed','rolled_back','stage_failed','stage_abandoned','input_aborted','request_refused','plan_expired_no_operation'])
+export function canClearPendingRestore(value:unknown,pending:PendingRestore):boolean {
+    const row=asRecord(value)
+    return restoreStatusMatches(row,pending) && typeof row.lastRestorePhase==='string' && restoreFinishedPhases.has(row.lastRestorePhase)
+        && row.recoveryRequired!==true && row.jobState!=='queued' && row.jobState!=='running'
+        && row.reason!=='possible_external_writes_manual_review'
+}
+export function restoreRecoveryPayload(supported:Set<Action>,value:unknown): {restorePlanId:string} | null {
+    const row=asRecord(value)
+    const phase=row.lastRestorePhase
+    if (!supported.has('backup.restore.recover') || row.activeOperation!==true || row.recoveryRequired!==true
+        || !isRestorePlanId(row.restorePlanId) || typeof phase!=='string' || restoreFinishedPhases.has(phase)
+        || ['queued','starting','preparing_input','submission_unknown','plan_not_submitted'].includes(phase)
+        || row.jobState==='queued' || row.jobState==='running' || row.reason==='possible_external_writes_manual_review') return null
+    return {restorePlanId:row.restorePlanId}
+}
+
 export function backupDownloadPath(id: unknown): string | null {
     return isBackupId(id) ? `/api/maintenance/download/${encodeURIComponent(id)}` : null
 }

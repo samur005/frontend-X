@@ -1,5 +1,6 @@
 {
   "constants": {
+    "advanced-tools": "Дополнительно",
     "maintenance": "Обслуживание",
     "home": "Главная",
     "hosts": "Хосты",

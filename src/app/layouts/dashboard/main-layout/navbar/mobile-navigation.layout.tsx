@@ -58,7 +58,7 @@ export const MobileNavigation = (props: IProps) => {
                                 </NavLink>
                             ) : (
                                 <NavLink
-                                    active={pathname === subItem.href}
+                                    active={pathname === subItem.href || (subItem.id === 'advanced-tools' && pathname.startsWith(subItem.href + '/'))}
                                     className={classes.sectionLink}
                                     component={RouterLink}
                                     key={subItem.id}

@@ -2,6 +2,8 @@ import { Alert, Badge, Button, Card, Group, NumberInput, SimpleGrid, Stack, Swit
 import { useState } from 'react'
 import { TbAlertCircle, TbCloudDownload, TbPlayerPlay, TbRefresh, TbTrash } from 'react-icons/tb'
 import type { ReactNode } from 'react'
+import { BackupRestoreFeature } from '@features/ui/dashboard/backup-restore/backup-restore.feature'
+import { TelegramBackupFeature } from '@features/ui/dashboard/telegram-backup/telegram-backup.feature'
 import type { TextKey, Translate } from './maintenance.locales'
 import { asRecord, asRows, automationPayload, componentRestartPayload, formatSize, isBackupId, isValidRetention, safeLabel, type Action, type Data, type Operation, type Section } from './maintenance.model'
 
@@ -44,6 +46,8 @@ function Backups({data,supported,busy,t,perform,download}:BaseProps){
     const [keep,setKeep]=useState<number|string>(7)
     const rows=asRows(data.backups)
     return <Stack gap="md"><Info>{t('backupsNote')}</Info>
+        <BackupRestoreFeature supported={supported} backups={rows} disabled={busy}/>
+        <TelegramBackupFeature supported={supported} backups={rows} disabled={busy}/>
         <Facts facts={[[t('state'),<Status value={data.status} t={t}/>],[t('totalSize'),formatSize(data.totalBytes)],[t('freeSpace'),formatSize(data.freeBytes)]]}/>
         <Card withBorder padding="md"><Group align="end" gap="sm" wrap="wrap">
             {supported.has('backup.create')&&<Button leftSection={<TbPlayerPlay/>} disabled={busy} onClick={()=>perform('backup.create')}>{t('create')}</Button>}

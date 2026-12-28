@@ -1,0 +1,50 @@
+import { asRecord, asRows, isJobId, safeLabel, type Data } from '../../../../pages/dashboard/maintenance/maintenance.model.ts'
+
+export const tunnelActions = {
+    management: ['tunnels.management.catalog', 'tunnels.management.plan', 'tunnels.management.apply', 'tunnels.management.status', 'tunnels.management.disable'],
+    cascade: ['tunnels.cascade.catalog', 'tunnels.cascade.plan', 'tunnels.cascade.apply', 'tunnels.cascade.status', 'tunnels.cascade.recover']
+} as const
+export type TunnelType = keyof typeof tunnelActions
+export type TunnelAction = (typeof tunnelActions)[TunnelType][number]
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+export const validNodeId = (id: unknown): id is string => typeof id === 'string' && uuid.test(id)
+export const validPort = (port: unknown): port is number => typeof port === 'number' && Number.isInteger(port) && port > 1023 && port <= 65535 && port !== 2222
+export const tunnelReady = (capabilities: Set<string>, type: TunnelType) => tunnelActions[type].every(action => capabilities.has(action))
+export const catalogOptions = (value: unknown) => asRows(value).filter(n => validNodeId(n.uuid) && !!safeLabel(n.name)).map(n => ({value: String(n.uuid), label: safeLabel(n.name)}))
+export function planValid(value: unknown, type: TunnelType = 'cascade'): boolean {
+    const result = asRecord(value)
+    return result.status === 'ok' && isJobId(result.planId) && result.applyEnabled !== false && (type !== 'management' || result.safeToApply === true)
+}
+export function catalogContains(catalog: Data, nodeUuid: string): boolean {
+    return catalogOptions(catalog.nodes).some(n => n.value === nodeUuid)
+}
+export type CascadeForm = {
+    entryUuid: string; exitUuid: string; sourceHostUuid: string; clientPort: number | string;
+    bridgePort: number | string; sshPort: number | string; tunnelPort: number | string;
+    mode: 'reverse'; remark: string; squadUuids: string[]
+}
+export const blankCascade: CascadeForm = {entryUuid:'',exitUuid:'',sourceHostUuid:'',clientPort:8444,bridgePort:20080,sshPort:22222,tunnelPort:20081,mode:'reverse',remark:'',squadUuids:[]}
+export function cascadePayload(form: CascadeForm, catalog: Data): Data | null {
+    const entry=asRows(catalog.nodes).find(n=>n.uuid===form.entryUuid)
+    const exit=asRows(catalog.nodes).find(n=>n.uuid===form.exitUuid)
+    if (!entry || !exit || !validNodeId(form.entryUuid) || !validNodeId(form.exitUuid) || form.entryUuid===form.exitUuid) return null
+    if (!validNodeId(form.sourceHostUuid)||!asRows(entry.sources).some(s=>s.uuid===form.sourceHostUuid))return null
+    if (![form.clientPort,form.bridgePort,form.sshPort,form.tunnelPort].every(validPort)||new Set([form.clientPort,form.bridgePort,form.sshPort,form.tunnelPort]).size!==4)return null
+    if (form.mode!=='reverse'||!form.remark.trim()||form.remark.length>100||/[\u0000-\u001f\u007f]/.test(form.remark))return null
+    if (!form.squadUuids.length||form.squadUuids.length>32||new Set(form.squadUuids).size!==form.squadUuids.length||!form.squadUuids.every(id=>validNodeId(id)&&asRows(catalog.squads).some(s=>s.uuid===id)))return null
+    return {...form,remark:form.remark.trim()}
+}
+
+/** The host journal's public schema is operationId, never its on-disk id. */
+export function cascadePending(value: unknown): Data[] {
+    return asRows(value).filter(p => isJobId(p.operationId) &&
+        (p.status==='applying' || p.status==='rollback_failed'))
+}
+export function cascadeStatus(value:unknown){
+    const r=asRecord(value)
+    return {
+        tunnelHealthy:typeof r.tunnelHealthy==='boolean'?r.tunnelHealthy:null,
+        hostPublished:typeof r.hostPublished==='boolean'?r.hostPublished:null,
+        listenerOnly:r.checkScope==='listener_service_only',
+    }
+}

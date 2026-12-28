@@ -1,0 +1,163 @@
+import { Alert, Badge, Button, Card, Checkbox, Group, Loader, Modal, MultiSelect, NumberInput, Select, Stack, Text, TextInput, Title } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
+import { modals } from '@mantine/modals'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { executeMaintenance } from '@pages/dashboard/maintenance/maintenance.api'
+import { asRecord, asRows, isJobId, parseCapabilities, resolveQueuedResult, safeLabel, type Action, type Data } from '@pages/dashboard/maintenance/maintenance.model'
+import { QueryKeys } from '@shared/api/hooks'
+import { SshEnrollmentFeature } from '../nodes/ssh-enrollment/ssh-enrollment.feature'
+import { blankCascade, cascadePayload, cascadePending, cascadeStatus, catalogOptions, planValid, tunnelReady, type CascadeForm, type TunnelType } from './tunnels.model'
+
+const wait=(signal?:AbortSignal)=>new Promise<void>((resolve,reject)=>{
+    if(signal?.aborted){reject(signal.reason);return}
+    const stop=()=>{clearTimeout(timer);signal?.removeEventListener('abort',stop);reject(signal?.reason)}
+    const timer=setTimeout(()=>{signal?.removeEventListener('abort',stop);resolve()},1000)
+    signal?.addEventListener('abort',stop,{once:true})
+})
+async function run(action:Action,payload:Data={},confirmed=false,signal?:AbortSignal){
+    return asRecord(await resolveQueuedResult(await executeMaintenance(action,payload,confirmed,signal),
+        (id,s)=>executeMaintenance('job.status',{id},false,s),wait,signal,900))
+}
+const operation=(type:TunnelType, suffix:'catalog'|'plan'|'apply'|'status'|'disable'|'recover') => `tunnels.${type}.${suffix}` as Action
+
+export function TunnelsFeature(){
+    const {i18n}=useTranslation();const ru=i18n.language.startsWith('ru');const tr=(r:string,e:string)=>ru?r:e
+    const [opened,setOpened]=useState<TunnelType|null>(null)
+    return <Stack gap="sm">
+        <Title order={4}>{tr('Туннели и каскады','Tunnels and cascades')}</Title>
+        <Card withBorder padding="sm"><Stack gap="xs">
+            <Group justify="space-between" wrap="wrap"><Text fw={600}>{tr('Резерв управления нодой (Reverse SSH)','Node management fallback (Reverse SSH)')}</Text><Button variant="light" onClick={()=>setOpened('management')}>{tr('Настроить','Configure')}</Button></Group>
+            <Text size="sm" c="dimmed">{tr('Прямой доступ к ноде предпочтителен. Резервный туннель используется только для управления, не меняет трафик клиентов.','Direct management is preferred; fallback serves node management only, not client traffic.')}</Text>
+        </Stack></Card>
+        <Card withBorder padding="sm"><Stack gap="xs">
+            <Group justify="space-between" wrap="wrap"><Text fw={600}>{tr('Каскад через обратный SSH','Reverse SSH cascade')}</Text><Button variant="light" onClick={()=>setOpened('cascade')}>{tr('Создать каскад','Create cascade')}</Button></Group>
+            <Text size="sm" c="dimmed">{tr('Выходная нода сама подключается к входной. Новый маршрут и подписка создаются отдельно от работающих каскадов.','Exit node initiates a connection to entry. New routes and subscriptions remain separate from existing cascades.')}</Text>
+        </Stack></Card>
+        {opened&&<TunnelWizard key={opened} type={opened} onClose={()=>setOpened(null)}/>}
+    </Stack>
+}
+
+function TunnelWizard({type,onClose}:{type:TunnelType;onClose:()=>void}){
+    const {i18n}=useTranslation();const ru=i18n.language.startsWith('ru');const tr=(r:string,e:string)=>ru?r:e
+    const mobile=useMediaQuery('(max-width: 640px)');const query=useQueryClient()
+    const [catalog,setCatalog]=useState<Data|null>(null);const [available,setAvailable]=useState(false)
+    const [node,setNode]=useState('');const [form,setForm]=useState<CascadeForm>(blankCascade)
+    const [plan,setPlan]=useState<Data|null>(null);const [result,setResult]=useState<Data|null>(null)
+    const [status,setStatus]=useState<Data|null>(null);const [busy,setBusy]=useState(true)
+    const [mutating,setMutating]=useState(false);const [error,setError]=useState('');const [confirmed,setConfirmed]=useState(false)
+    const [uncertain,setUncertain]=useState(false);const lock=useRef(false);const controller=useRef<AbortController|null>(null)
+    const clear=()=>{setPlan(null);setResult(null);setStatus(null);setConfirmed(false);setError('')}
+    const update=(patch:Partial<CascadeForm>)=>{setForm(f=>({...f,...patch}));clear()}
+    async function refresh(signal?:AbortSignal){
+        const caps=parseCapabilities(await run('capabilities',{},false,signal));const supported=tunnelReady(caps,type)
+        setAvailable(supported)
+        if(!supported){setCatalog(null);return}
+        const r=await run(operation(type,'catalog'),{},false,signal)
+        if(r.status!=='ok'){setCatalog(null);setError(safeLabel(r.message)||tr('Каталог недоступен.','Catalog unavailable.'));return}
+        setCatalog(r);setPlan(null);setConfirmed(false)
+    }
+    useEffect(()=>{
+        const abort=new AbortController();controller.current=abort
+        void refresh(abort.signal).catch(()=>{if(!abort.signal.aborted)setError(tr('Не удалось загрузить возможности сервера.','Could not load server capabilities.'))}).finally(()=>{if(!abort.signal.aborted)setBusy(false)})
+        return()=>abort.abort()
+        // Refresh on opening; choices remain independent of polling the node list.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    },[])
+    async function locked(fn:()=>Promise<void>,mutation=false){
+        if(lock.current)return
+        lock.current=true;setBusy(true);setError('');setMutating(mutation)
+        try{await fn()}catch{if(mutation)setUncertain(true);setError(mutation?tr('Результат неизвестен. Не повторяйте применение до проверки статуса.','Result unknown. Check status before repeating.'):tr('Не удалось получить подтверждение от сервера.','Server did not confirm the response.'))}
+        finally{lock.current=false;setBusy(false);setMutating(false)}
+    }
+    const pending=type==='cascade'?cascadePending(catalog?.pendingOperations):asRows(catalog?.pendingOperations)
+    const check=cascadeStatus(status)
+    const managed=asRows(catalog?.managedCascades)
+    const nodes=asRows(catalog?.nodes)
+    const options=catalogOptions(nodes)
+    const selected=nodes.find(n=>n.uuid===node)
+    const entry=nodes.find(n=>n.uuid===form.entryUuid)
+    const exit=nodes.find(n=>n.uuid===form.exitUuid)
+    const payload=type==='cascade'&&catalog?cascadePayload(form,catalog):type==='management'&&selected&&selected.eligible!==false?{nodeUuid:node}:null
+    const blocked=busy||uncertain||pending.length>0
+    const title=type==='management'?tr('Резерв управления нодой','Node management fallback'):tr('Каскад через обратный SSH','Reverse SSH cascade')
+    const managementStates: Record<string,string>={
+        direct_active:tr('Прямое соединение работает','Direct connection works'),
+        reverse_active:tr('Работает резерв','Fallback active'),
+        switched_reverse:tr('Переключено на резерв','Switched to fallback'),
+        switched_direct:tr('Возврат к прямому соединению','Returned to direct'),
+        waiting_for_failures:tr('Проверяются повторные сбои','Checking repeated failures'),
+        waiting_for_verified_reserve:tr('Проверяется резервный туннель','Verifying fallback'),
+        direct_probe_blocked:tr('Ошибка проверки прямого доступа','Direct probe blocked'),
+        manual_proxy_preserved:tr('Ручной прокси сохранён','Manual proxy preserved'),
+        direct_unverified_keep_reserve:tr('Прямое соединение не подтверждено; резерв сохранён','Direct connection unverified; fallback retained'),
+        node_changed_or_disabled:tr('Нода изменена или отключена','Node changed or disabled'),
+        mutation_outcome_unknown:tr('Результат изменения неизвестен','Mutation outcome unknown'),
+        mutation_not_confirmed:tr('Изменение не подтверждено','Mutation not confirmed'),
+        panel_snapshot_unavailable:tr('Не удалось проверить состояние панели','Panel state unavailable'),
+        reconciled:tr('Состояние восстановлено','State reconciled'),
+        sample_throttled:tr('Ожидание следующей проверки','Waiting for next check'),
+        disabled:tr('Резерв отключён','Fallback disabled')
+    }
+    const displayState=(value:unknown)=>managementStates[safeLabel(value)]||safeLabel(value)||'—'
+    async function preview(){
+        if(!payload||blocked)return
+        setPlan(null);setConfirmed(false);setResult(null)
+        const r=await run(operation(type,'plan'),payload)
+        if(planValid(r,type))setPlan(r)
+        else setError(safeLabel(r.message)||safeLabel(r.reason)||tr('Предварительная проверка не пройдена. Изменений нет.','Preflight failed. No changes were made.'))
+    }
+    async function apply(){
+        if(!confirmed||!planValid(plan,type))return
+        const planId=plan?.planId;setPlan(null);setConfirmed(false)
+        const r=await run(operation(type,'apply'),{planId},true);setResult(r)
+        if(r.status!=='ok')setError(safeLabel(r.message)||safeLabel(r.reason)||tr('Применение не подтверждено. Проверьте состояние и восстановление.','Apply not confirmed. Review state and recovery.'))
+        await Promise.all([query.invalidateQueries({queryKey:QueryKeys.nodes._def}),query.invalidateQueries({queryKey:QueryKeys.hosts._def}),query.invalidateQueries({queryKey:QueryKeys.configProfiles._def}),query.invalidateQueries({queryKey:QueryKeys.internalSquads._def})])
+        await refresh()
+    }
+    const close=()=>{if(!mutating){controller.current?.abort();onClose()}}
+    return <Modal opened onClose={close} title={title} fullScreen={mobile} size="lg" closeOnEscape={!mutating} closeOnClickOutside={!mutating} withCloseButton={!mutating}>
+        <Stack gap="sm">
+            {busy&&<Group><Loader size="sm"/><Text size="sm">{tr('Проверка…','Checking…')}</Text></Group>}
+            {error&&<Alert color="red">{error}</Alert>}
+            {!busy&&!available&&<Alert color="yellow">{tr('На установленной версии панели этот сервис ещё не доступен. Настройки не изменялись.','This service is not available on the installed panel version. No settings have changed.')}</Alert>}
+            {available&&catalog&&<>
+                <Alert color="blue">{type==='management'?tr('Не изменяет адреса хостов клиентов. Если нода не может установить исходящее SSH-соединение и недоступна с панели, потребуется однократное подключение к её терминалу.','Client host addresses remain unchanged. A one-time node terminal connection is needed if the node cannot establish outgoing SSH and is unreachable from the panel.'):tr('Новый маршрут добавляется только после проверки соединения. Существующие каскады остаются без изменений.','New route is published only after connectivity verification; existing cascades are unchanged.')}</Alert>
+                {pending.length>0&&<Alert color="orange"><Stack gap="xs"><Text>{tr('Есть незавершённая операция. Сначала проверьте состояние.','There is an unfinished operation. Review its state first.')}</Text>{type==='cascade'&&pending.map(p=>isJobId(p.operationId)&&<Button key={p.operationId} disabled={busy||uncertain} color="orange" variant="light" onClick={()=>void locked(async()=>{setResult(await run(operation(type,'recover'),{operationId:p.operationId},true));await refresh()},true)}>{tr('Восстановить операцию','Recover operation')} {p.operationId.slice(0,8)}</Button>)}</Stack></Alert>}
+                {type==='cascade'&&managed.length>0&&<Card withBorder padding="sm"><Stack gap="xs"><Text fw={600}>{tr('Настроенные каскады','Managed cascades')}</Text>{managed.map(c=>isJobId(c.operationId)&&<Group key={c.operationId} justify="space-between" wrap="wrap"><Text size="sm">{safeLabel(c.remark)||c.operationId.slice(0,8)}</Text><Button size="xs" variant="light" disabled={busy} onClick={()=>void locked(async()=>{const r=await run(operation(type,'status'),{operationId:c.operationId});setStatus(r)})}>{tr('Статус','Status')}</Button></Group>)}</Stack></Card>}
+                {uncertain&&<Alert color="orange">{tr('Не запускайте ещё одну операцию. Сначала проверьте журнал и состояние сервера.','Do not submit another operation before reviewing server state and the operation journal.')}</Alert>}
+                {type==='management'?<>
+                    <Select label={tr('Нода','Node')} value={node||null} data={options} disabled={blocked} searchable onChange={v=>{setNode(v||'');clear()}}/>
+                    {selected?.eligible===false&&<Alert color="yellow">{safeLabel(selected.reason)||tr('Нода пока не готова к настройке резерва','Node is not yet eligible for fallback')}</Alert>}
+                    {selected&&<><SshEnrollmentFeature nodeUuid={node} nodeName={safeLabel(selected.name)}/><Group wrap="wrap"><Button disabled={busy} variant="light" onClick={()=>void locked(async()=>{const r=await run(operation(type,'status'),{nodeUuid:node});setStatus(r)})}>{tr('Проверить состояние','Check status')}</Button>
+                        {status?.enabled===true&&status.nodeUuid===node&&<Button color="orange" variant="light" disabled={busy||uncertain} onClick={()=>modals.openConfirmModal({title:tr('Отключить резерв управления?','Disable management fallback?'),children:<Text size="sm">{tr('Если прямое управление недоступно, рабочий резервный туннель должен сохраниться.','If direct management is unreachable, keep the working reserve tunnel.')}</Text>,labels:{confirm:tr('Отключить','Disable'),cancel:tr('Отмена','Cancel')},onConfirm:()=>void locked(async()=>{const r=await run(operation(type,'disable'),{nodeUuid:node},true);setResult(r);setStatus(await run(operation(type,'status'),{nodeUuid:node}));await refresh()},true)})}>{tr('Отключить резерв','Disable fallback')}</Button>}
+                    </Group></>}
+                </>:<>
+                    <Select searchable label={tr('Входная нода','Entry node')} value={form.entryUuid||null} data={options.filter(n=>n.value!==form.exitUuid&&asRows(nodes.find(r=>r.uuid===n.value)?.sources).length>0)} disabled={blocked} onChange={v=>update({entryUuid:v||'',sourceHostUuid:''})}/>
+                    <Select searchable label={tr('Выходная нода','Exit node')} value={form.exitUuid||null} data={options.filter(n=>n.value!==form.entryUuid)} disabled={blocked} onChange={v=>update({exitUuid:v||''})}/>
+                    <Select searchable label={tr('Исходный VLESS REALITY хост','VLESS REALITY template host')} value={form.sourceHostUuid||null} data={catalogOptions(asRows(entry?.sources))} disabled={blocked||!entry} onChange={v=>update({sourceHostUuid:v||''})}/>
+                    {[entry,exit].filter(n=>n?.sshEnrolled!==true&&typeof n?.uuid==='string').map(n=><SshEnrollmentFeature key={safeLabel(n?.uuid)} nodeUuid={safeLabel(n?.uuid)} nodeName={safeLabel(n?.name)}/>)}
+                    <TextInput label={tr('Название в подписке','Subscription name')} value={form.remark} maxLength={100} disabled={blocked} onChange={e=>update({remark:e.currentTarget.value})}/>
+                    <MultiSelect searchable label={tr('Сквады подписки','Subscription squads')} value={form.squadUuids} data={catalogOptions(catalog.squads)} disabled={blocked} onChange={v=>update({squadUuids:v})}/>
+                    <details><summary>{tr('Дополнительные порты','Advanced ports')}</summary><Stack mt="xs" gap="xs">
+                        {([['clientPort',tr('Клиентский порт','Client port')],['bridgePort',tr('Порт VLESS выхода','Exit VLESS port')],['sshPort',tr('Порт отдельного SSH сервиса','Dedicated SSH service port')],['tunnelPort',tr('Локальный порт туннеля','Local tunnel port')]] as const).map(([field,label])=><NumberInput key={field} disabled={blocked} min={1024} max={65535} allowDecimal={false} label={label} value={form[field]} onChange={v=>update({[field]:v})}/>)}
+                    </Stack></details>
+                </>}
+                <Group grow><Button disabled={blocked||!payload} onClick={()=>void locked(preview)}>{tr('Проверить и подготовить','Preview and prepare')}</Button><Button variant="default" disabled={busy} onClick={()=>void locked(()=>refresh())}>{tr('Обновить','Refresh')}</Button></Group>
+                {plan&&<Alert title={tr('План изменений','Change plan')} color="blue"><Stack gap="xs">
+                    <Text size="sm">{type==='management'?safeLabel(selected?.name):`${safeLabel(entry?.name)} → ${safeLabel(exit?.name)}`}</Text>
+                    {safeLabel(plan.message)&&<Text size="sm">{safeLabel(plan.message)}</Text>}{Array.isArray(plan.steps)&&plan.steps.map((step,i)=>safeLabel(step)&&<Text size="sm" key={i}>{safeLabel(step)}</Text>)}
+                    <Checkbox disabled={busy} checked={confirmed} onChange={v=>setConfirmed(v.currentTarget.checked)} label={tr('Подтверждаю план, бэкап и возможное краткое переподключение только выбранных нод','Confirm plan, backup and potential brief reconnect of selected nodes only')}/>
+                    <Button disabled={busy||!confirmed} onClick={()=>void locked(apply,true)}>{tr('Применить','Apply')}</Button>
+                </Stack></Alert>}
+                {status&&<Alert color={type==='cascade'&&check.tunnelHealthy===false?'orange':'blue'}><Stack gap="xs"><Group><Badge>{displayState(status.state||status.status)}</Badge>{status.enabled!==undefined&&<Badge color={status.enabled===true?'teal':'gray'}>{status.enabled===true?tr('Резерв включён','Fallback enabled'):tr('Резерв выключен','Fallback disabled')}</Badge>}{status.owned!==undefined&&<Badge color={status.owned===true?'orange':'teal'}>{status.owned===true?tr('Реверсный маршрут','Reverse path'):tr('Прямой маршрут','Direct path')}</Badge>}</Group>{type==='cascade'&&<>
+                    {check.tunnelHealthy!==null&&<Badge color={check.tunnelHealthy?'teal':'orange'}>{check.tunnelHealthy?tr('Сервисы туннеля работают','Tunnel services running'):tr('Туннель недоступен','Tunnel unavailable')}</Badge>}
+                    {check.hostPublished!==null&&<Badge color={check.hostPublished?'teal':'orange'}>{check.hostPublished?tr('Хост опубликован','Host published'):tr('Хост не опубликован','Host not published')}</Badge>}
+                    {check.listenerOnly&&<Text size="sm" c="dimmed">{tr('Проверены только сервисы и локальные порты; повторной проверки клиентского трафика нет.','Only services and local listeners checked; client data path was not re-tested.')}</Text>}
+                    </>}<Text size="sm">{safeLabel(status.message)||safeLabel(status.reason)}</Text></Stack></Alert>}
+                {result&&<Alert color={result.status==='ok'?'teal':'orange'}><Text size="sm">{result.status==='ok'?tr('Сервер подтвердил операцию. Проверьте статус.','Server confirmed operation. Check status.'):tr('Операция не подтверждена.','Operation not confirmed.')} {safeLabel(result.message)||safeLabel(result.reason)} {safeLabel(result.rollback)} {type==='cascade'&&result.tunnelProbe===true&&result.vlessProbe===true&&tr('Туннель и клиентский VLESS проверены при создании.','Tunnel and client VLESS were verified during creation.')}</Text></Alert>}
+            </>}
+        </Stack>
+    </Modal>
+}

@@ -221,6 +221,12 @@ export const useDesktopMenuSections = (): MenuItem[] => {
                 icon: TbTools,
                 section: [
                     {
+                        name: t('constants.advanced-tools'),
+                        href: ROUTES.DASHBOARD.TOOLS.ADVANCED,
+                        icon: TbTools,
+                        id: 'advanced-tools'
+                    },
+                    {
                         name: t('constants.maintenance'),
                         href: ROUTES.DASHBOARD.MAINTENANCE,
                         icon: TbTools,

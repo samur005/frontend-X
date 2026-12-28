@@ -1,5 +1,6 @@
 import { LoginPage } from '@pages/auth/login'
 import { Oauth2CallbackPage } from '@pages/auth/oauth2-callback/oauth2-callback.page'
+import { AdvancedPage } from '@pages/dashboard/advanced/advanced.page'
 import { AnytlsPageConnector } from '@pages/dashboard/anytls/connectors'
 import { AwgPageConnector } from '@pages/dashboard/awg/connectors'
 import { ConfigProfilesPageConnector } from '@pages/dashboard/config-profiles/connectors'
@@ -161,6 +162,8 @@ const router = createBrowserRouter(
                     </Route>
 
                     <Route path={ROUTES.DASHBOARD.TOOLS.ROOT}>
+                        <Route element={<AdvancedPage />} path={ROUTES.DASHBOARD.TOOLS.ADVANCED} />
+                        <Route element={<MaintenancePage backToAdvanced />} path={ROUTES.DASHBOARD.TOOLS.ADVANCED_MAINTENANCE} />
                         <Route
                             element={<HwidInspectorPageConnector />}
                             path={ROUTES.DASHBOARD.TOOLS.HWID_INSPECTOR}
