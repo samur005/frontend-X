@@ -6,6 +6,7 @@ import { TbRefresh } from 'react-icons/tb'
 import { executeMaintenance } from '@pages/dashboard/maintenance/maintenance.api'
 import { asRecord, asRows, isJobId, resolveQueuedResult, safeLabel, type Action, type Data } from '@pages/dashboard/maintenance/maintenance.model'
 import { SshEnrollmentFeature } from '../ssh-enrollment/ssh-enrollment.feature'
+import { parseWarpDomains, presetState, toggleWarpPreset, WARP_DOMAIN_LIMIT, WARP_DOMAIN_PRESETS } from './warp-domain-presets.model'
 
 const delay = () => new Promise<void>(resolve => setTimeout(resolve, 1000))
 async function run(action: Action, payload: Data = {}, confirm = false) {
@@ -31,6 +32,7 @@ export function WarpNativePanel({nodeUuid, nodeName}: {nodeUuid: string; nodeNam
     const [domains,setDomains]=useState('')
     const [inbounds,setInbounds]=useState<string[]>([])
     const lock=useRef(false)
+    const domainList=parseWarpDomains(domains)
     const remote=asRecord(status?.remote)
     const rows=asRows(status?.inbounds)
     const pending=asRows(status?.pendingOperations)
@@ -68,10 +70,12 @@ export function WarpNativePanel({nodeUuid, nodeName}: {nodeUuid: string; nodeNam
     ]
     const valid=!!status&&status.exclusive===true&&!pending.length&&options.some(x=>x.value===op&&!x.disabled)
     async function preview(){
-        const route=op==='route-add'||op==='route-update'||op==='route-remove'
+        const editsDomains=op==='route-add'||op==='route-update'
+        if(editsDomains&&!domainList.valid)return
+        const route=editsDomains||op==='route-remove'
         const r=await run('warp.plan',{nodeUuid,operation:op,active:route?remote.active:active,autostart:route?remote.autostart:autostart,
             watchdogMinutes:route?remote.watchdogMinutes:Number(watch),
-            domains:(op==='route-add'||op==='route-update')?domains.split(/[\s,]+/).filter(Boolean).map(s=>s.toLowerCase()):[],
+            domains:editsDomains?domainList.domains:[],
             inbounds:(op==='route-add'||op==='route-update')?inbounds:[]})
         if(r.status==='ok'&&isJobId(r.planId)){setPlan(r);setConfirmed(false)}
         else setError(safeLabel(r.message)||tr('Проверка WARP не прошла; изменений нет.','WARP preflight failed; no changes made.'))
@@ -108,17 +112,26 @@ export function WarpNativePanel({nodeUuid, nodeName}: {nodeUuid: string; nodeNam
                 {status.routePresent===true&&<Alert color="yellow">{tr('Перед отключением интерфейса или автозапуска удалите привязку WARP из профиля. Перезапуск может кратковременно прервать WARP-трафик.','Remove the WARP routing rule before disabling the interface or autostart. Restart can interrupt WARP traffic briefly.')}</Alert>}
             </>}
             {(op==='route-add'||op==='route-update')&&<>
-                <Textarea label={tr('Домены (по одному в строке)','Domains (one per line)')} value={domains} maxLength={8192} minRows={4} disabled={busy} onChange={e=>{setDomains(e.currentTarget.value);formChanged()}}/>
+                <Text fw={600} size="sm">{tr('Готовые списки доменов','Domain presets')}</Text>
+                <Text size="xs" c="dimmed">{tr('Выбирайте несколько списков галочками. Домены добавляются или удаляются в поле ниже, остальные сохраняются. Изменения не применяются без проверки и подтверждения. Списки используют доменные суффиксы и не охватывают все IP-адреса приложения.','Select multiple presets independently. Domains are added/removed in the field below; other entries remain. Changes are not applied without preview and approval. Domain suffixes do not cover every application IP.')}</Text>
+                <Stack gap="xs">
+                    {WARP_DOMAIN_PRESETS.map(p=>{const state=presetState(domainList.domains,p);return <Checkbox key={p.id} checked={state.checked} indeterminate={state.indeterminate} disabled={busy}
+                        label={`${p.name} · ${p.domains.length}`} description={<Stack gap={2}><Text size="xs" c="dimmed">{tr(p.ru,p.en)}</Text><Text size="xs" style={{overflowWrap:'anywhere'}}>{p.domains.join(', ')}</Text></Stack>}
+                        onChange={e=>{setDomains(toggleWarpPreset(domains,p.id,e.currentTarget.checked));formChanged()}}/>})}
+                </Stack>
+                <Textarea label={tr('Домены, включая собственные (по одному в строке)','Domains, including custom (one per line)')} value={domains} maxLength={8192} minRows={4} disabled={busy} description={`${domainList.domains.length} / ${WARP_DOMAIN_LIMIT} ${tr('уникальных доменов','unique domains')}`}
+                    error={domainList.invalid.length?`${tr('Некорректные DNS-имена','Invalid DNS names')}: ${domainList.invalid.join(', ')}`:domainList.domains.length>WARP_DOMAIN_LIMIT?tr('Не более 32 доменов','Maximum 32 domains'):undefined}
+                    onChange={e=>{setDomains(e.currentTarget.value);formChanged()}}/>
                 <MultiSelect label={tr('Входящие подключения','Inbounds')} data={rows.map(r=>({value:safeLabel(r.uuid),label:safeLabel(r.tag)}))} value={inbounds} disabled={busy} onChange={v=>{setInbounds(v);formChanged()}}/>
                 <Alert color="blue">{tr('Правила, блокировки и явные маршруты существующего профиля остаются приоритетными. Автоматически изменяется только отдельное правило WARP перед общим DIRECT.','Existing explicit rules and blocks retain priority. Only a separate WARP rule is added before a final DIRECT fallback.')}</Alert>
             </>}
-            <Button disabled={!valid||busy|| ((op==='route-add'||op==='route-update')&&(!domains.trim()||!inbounds.length))} onClick={()=>void withLock(preview)}>{tr('Проверить и показать план','Preview and validate plan')}</Button>
+            <Button disabled={!valid||busy|| ((op==='route-add'||op==='route-update')&&(!domainList.valid||!inbounds.length))} onClick={()=>void withLock(preview)}>{tr('Проверить и показать план','Preview and validate plan')}</Button>
         </>}
         {plan&&<Alert color="yellow" title={tr('План изменений · 5 минут','Change plan · 5 minutes')}>
             <Stack gap="xs">
                 <Text size="sm">{safeLabel(plan.node)} · {safeLabel(plan.profile)} · {labels[op]}</Text>
                 <Text size="sm">{tr('Перед применением создаётся проверенный бэкап панели; состояние проверяется повторно. При изменении профиля Xray может переподключить клиентов этой ноды.','A verified panel backup is made and state is rechecked. Editing the Xray profile may reconnect clients of this node.')}</Text>
-                {(op==='route-add'||op==='route-update')&&<Text size="sm">{domains} · {inbounds.length} {tr('входящих','inbounds')}</Text>}
+                {(op==='route-add'||op==='route-update')&&<Text size="sm">{domainList.domains.join(', ')} · {inbounds.length} {tr('входящих','inbounds')}</Text>}
                 <Checkbox checked={confirmed} disabled={busy} label={tr('Подтверждаю изменения только выбранной ноды','Confirm changes to selected node only')} onChange={e=>setConfirmed(e.currentTarget.checked)}/>
                 <Button color="orange" disabled={busy||!confirmed} onClick={()=>void withLock(apply)}>{tr('Применить','Apply')}</Button>
             </Stack>

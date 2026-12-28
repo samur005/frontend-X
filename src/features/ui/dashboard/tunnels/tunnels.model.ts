@@ -2,7 +2,8 @@ import { asRecord, asRows, isJobId, safeLabel, type Data } from '../../../../pag
 
 export const tunnelActions = {
     management: ['tunnels.management.catalog', 'tunnels.management.plan', 'tunnels.management.apply', 'tunnels.management.status', 'tunnels.management.disable'],
-    cascade: ['tunnels.cascade.catalog', 'tunnels.cascade.plan', 'tunnels.cascade.apply', 'tunnels.cascade.status', 'tunnels.cascade.recover']
+    cascade: ['tunnels.cascade.catalog', 'tunnels.cascade.plan', 'tunnels.cascade.apply', 'tunnels.cascade.status', 'tunnels.cascade.recover'],
+    direct: ['tunnels.direct.catalog','tunnels.direct.plan','tunnels.direct.apply','tunnels.direct.status','tunnels.direct.recover']
 } as const
 export type TunnelType = keyof typeof tunnelActions
 export type TunnelAction = (typeof tunnelActions)[TunnelType][number]
@@ -21,7 +22,7 @@ export function catalogContains(catalog: Data, nodeUuid: string): boolean {
 export type CascadeForm = {
     entryUuid: string; exitUuid: string; sourceHostUuid: string; clientPort: number | string;
     bridgePort: number | string; sshPort: number | string; tunnelPort: number | string;
-    mode: 'reverse'; remark: string; squadUuids: string[]
+    mode: 'reverse' | 'direct'; exitSourceHostUuid?: string; remark: string; squadUuids: string[]
 }
 export const blankCascade: CascadeForm = {entryUuid:'',exitUuid:'',sourceHostUuid:'',clientPort:8444,bridgePort:20080,sshPort:22222,tunnelPort:20081,mode:'reverse',remark:'',squadUuids:[]}
 export function cascadePayload(form: CascadeForm, catalog: Data): Data | null {
@@ -29,10 +30,14 @@ export function cascadePayload(form: CascadeForm, catalog: Data): Data | null {
     const exit=asRows(catalog.nodes).find(n=>n.uuid===form.exitUuid)
     if (!entry || !exit || !validNodeId(form.entryUuid) || !validNodeId(form.exitUuid) || form.entryUuid===form.exitUuid) return null
     if (!validNodeId(form.sourceHostUuid)||!asRows(entry.sources).some(s=>s.uuid===form.sourceHostUuid))return null
-    if (![form.clientPort,form.bridgePort,form.sshPort,form.tunnelPort].every(validPort)||new Set([form.clientPort,form.bridgePort,form.sshPort,form.tunnelPort]).size!==4)return null
-    if (form.mode!=='reverse'||!form.remark.trim()||form.remark.length>100||/[\u0000-\u001f\u007f]/.test(form.remark))return null
+    const direct=form.mode==='direct'
+    if(direct&&(!validNodeId(form.exitSourceHostUuid)||form.exitSourceHostUuid===form.sourceHostUuid||!asRows(exit.sources).some(s=>s.uuid===form.exitSourceHostUuid)))return null
+    const ports=direct?[form.clientPort,form.bridgePort]:[form.clientPort,form.bridgePort,form.sshPort,form.tunnelPort]
+    if (!ports.every(validPort)||(!direct&&new Set(ports).size!==4))return null
+    if ((!direct&&form.mode!=='reverse')||!form.remark.trim()||form.remark.length>100||/[\u0000-\u001f\u007f]/.test(form.remark))return null
     if (!form.squadUuids.length||form.squadUuids.length>32||new Set(form.squadUuids).size!==form.squadUuids.length||!form.squadUuids.every(id=>validNodeId(id)&&asRows(catalog.squads).some(s=>s.uuid===id)))return null
-    return {...form,remark:form.remark.trim()}
+    if(direct){const {sshPort:_,tunnelPort:__,...rest}=form;return {...rest,remark:form.remark.trim()}}
+    const {exitSourceHostUuid:_,...rest}=form;return {...rest,remark:form.remark.trim()}
 }
 
 /** The host journal's public schema is operationId, never its on-disk id. */

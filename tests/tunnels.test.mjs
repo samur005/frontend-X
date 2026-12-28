@@ -44,3 +44,17 @@ test('pending cascade journal uses operationId and reports listener-only status 
     assert.match(ui,/operationId:p\.operationId/)
     assert.match(ui,/Only services and local listeners checked; client data path was not re-tested/)
 })
+
+test('direct wizard requires valid independent exit source; excludes SSH tunnel ports from request',()=>{
+    const exitSource='55555555-5555-5555-5555-555555555555'
+    const directCatalog={...catalog,nodes:[catalog.nodes[0],{...catalog.nodes[1],sources:[{name:'Exit source',uuid:exitSource}]}]}
+    const directForm={...form,mode:'direct',exitSourceHostUuid:exitSource}
+    const result=cascadePayload(directForm,directCatalog)
+    assert.equal(result.mode,'direct');assert.equal(result.exitSourceHostUuid,exitSource);assert.equal('sshPort' in result,false);assert.equal('tunnelPort' in result,false)
+    assert.equal(cascadePayload({...directForm,exitSourceHostUuid:ids[2]},directCatalog),null)
+    assert.equal(cascadePayload({...directForm,bridgePort:2222},directCatalog),null)
+    assert.equal(tunnelReady(parseCapabilities({supportedActions:tunnelActions.direct}),'direct'),true)
+    assert.equal(tunnelReady(parseCapabilities({supportedActions:tunnelActions.cascade}),'direct'),false)
+    const ui=readFileSync(new URL('../src/features/ui/dashboard/tunnels/tunnels.feature.tsx',import.meta.url),'utf8')
+    assert.match(ui,/Прямой каскад \(VLESS REALITY\)/);assert.match(ui,/setOpened\('direct'\)/)
+})

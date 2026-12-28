@@ -2,8 +2,7 @@ import { instance } from '@shared/api/axios'
 import { asRecord, backupDownloadPath, resolveQueuedResult, type StatusAction, type Action, type Data } from './maintenance.model'
 
 // The backend authorizes each operation and validates fields again. Never include
-// arbitrary commands, URL paths or raw logs. Only the SSH enrollment apply
-// action accepts a tightly bounded one-time credential; caller clears it.
+// arbitrary commands, URL paths or raw logs. Only the explicitly validated SSH/NetBird setup actions accept bounded one-time credentials; callers clear them.
 export async function executeMaintenance(action: Action, payload: Data = {}, confirm = false, signal?: AbortSignal): Promise<unknown> {
     const response = await instance.post('/api/maintenance/execute', { action, payload, confirm }, { signal, timeout: 25000 })
     const envelope = asRecord(response.data)

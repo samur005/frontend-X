@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Group, Loader, Select, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@mantine/core'
+import { Accordion, Alert, Button, Card, Group, Loader, Select, SimpleGrid, Stack, Text, ThemeIcon } from '@mantine/core'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TbArrowRight, TbCpu, TbNetwork, TbPlus, TbRoute, TbSettings, TbTerminal2, TbTools, TbWorld } from 'react-icons/tb'
@@ -49,93 +49,114 @@ export function AdvancedPage() {
             <PageHeaderShared title={t('constants.advanced-tools')}
                 description={l('Все новые инструменты Remnawave X в одном месте. Существующие разделы сохраняются.', 'All Remnawave X tools in one place. Existing sections remain available.')}
                 icon={<TbTools size={24} />} />
-            <Stack gap="lg">
-                <Card withBorder padding="md">
-                    <Stack gap="sm">
-                        <Group justify="space-between">
-                            <Group gap="xs"><ThemeIcon variant="light"><TbCpu size={20} /></ThemeIcon><Title order={4}>{l('Ноды и расширения', 'Nodes and extensions')}</Title></Group>
-                            <Button variant="light" leftSection={<TbPlus size={18}/>} onClick={() => showModal('nodes_createNodeModal')}>{l('Добавить ноду', 'Add node')}</Button>
-                        </Group>
-                        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+            <Accordion variant="separated" radius="md" order={3} defaultValue={null} keepMounted keepMountedMode="display-none"
+                styles={{ control: { minHeight: 56, paddingBlock: 12 }, label: { fontWeight: 600, overflowWrap: 'anywhere' } }}>
+                <Accordion.Item value="nodes">
+                    <Accordion.Control icon={<ThemeIcon variant="light"><TbCpu size={20} /></ThemeIcon>}>{l('Ноды и расширения', 'Nodes and extensions')}</Accordion.Control>
+                    <Accordion.Panel>
+                        <Stack gap="sm">
+                            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+                                <Button variant="light" leftSection={<TbPlus size={18}/>} onClick={() => showModal('nodes_createNodeModal')}>{l('Добавить ноду', 'Add node')}</Button>
+                                <Button leftSection={<TbTerminal2 size={18}/>} variant="light" onClick={() => showModal('nodes_nodeSshTerminal', {})}>{l('SSH-терминал', 'SSH terminal')}</Button>
+                            </SimpleGrid>
+                            {nodes.isError && <Alert color="red">{l('Не удалось загрузить список нод.', 'Could not load nodes.')}</Alert>}
+                            <Select searchable clearable label={l('Нода для настройки', 'Node to configure')}
+                                placeholder={l('Выберите ноду', 'Select a node')}
+                                data={(nodes.data ?? []).map(n => ({ value: n.uuid, label: n.name }))}
+                                value={uuid} onChange={setSelected} disabled={nodes.isPending || nodes.isError}
+                                nothingFoundMessage={l('Ноды не найдены', 'No nodes found')} />
+                            {uuid && details.isPending && <Loader size="sm" />}
+                            {uuid && details.isError && <Alert color="red">{l('Не удалось получить данные выбранной ноды.', 'Could not load the selected node.')}</Alert>}
+                            {!uuid && <Text c="dimmed" size="sm">{l('Выберите ноду для настройки сайта, плагинов, SSH и установки.', 'Select a node to configure the site, plugins, SSH and installation.')}</Text>}
+                            {node && <Stack key={node.uuid} gap="sm">
+                                <Card withBorder padding="sm">
+                                    <Group justify="space-between" wrap="wrap">
+                                        <Text fw={600}>{l('Сайт-заглушка (SelfSteal)', 'SelfSteal site')}</Text>
+                                        <SelfStealSitesFeature node={node} buttonLabel />
+                                    </Group>
+                                </Card>
+                                <Card withBorder padding="sm">
+                                    <Stack gap="xs"><Text fw={600}>{l('Плагины ноды', 'Node plugins')}</Text><NodePluginsShortcutFeature node={node}/></Stack>
+                                </Card>
+                                <Card withBorder padding="sm">
+                                    <Stack gap="xs">
+                                        <Text fw={600}>{l('SSH-доступ и установка ноды', 'SSH access and node installation')}</Text>
+                                        <SshEnrollmentFeature nodeUuid={node.uuid} nodeName={node.name}/>
+                                        <Button variant="light" leftSection={<TbTerminal2 size={18}/>} onClick={() => showModal('nodes_nodeSshTerminal', {node})}>{l('Терминал выбранной ноды', 'Selected node terminal')}</Button>
+                                        <NodeInstallWizardFeature nodeUuid={node.uuid}/>
+                                    </Stack>
+                                </Card>
+                            </Stack>}
+                        </Stack>
+                    </Accordion.Panel>
+                </Accordion.Item>
+                <Accordion.Item value="tunnels">
+                    <Accordion.Control icon={<ThemeIcon variant="light"><TbRoute size={20}/></ThemeIcon>}>{l('Туннели и каскады', 'Tunnels and cascades')}</Accordion.Control>
+                    <Accordion.Panel>
+                        <Stack gap="sm">
                             <Button leftSection={<TbRoute size={18}/>} variant="light" onClick={() => setBridgeOpen(true)}>{l('Серверный мост', 'Server bridge')}</Button>
-                            <Button leftSection={<TbTerminal2 size={18}/>} variant="light" onClick={() => showModal('nodes_nodeSshTerminal', {})}>{l('SSH-терминал', 'SSH terminal')}</Button>
-                        </SimpleGrid>
-                        {nodes.isError && <Alert color="red">{l('Не удалось загрузить список нод.', 'Could not load nodes.')}</Alert>}
-                        <Select searchable clearable label={l('Нода для настройки', 'Node to configure')}
-                            placeholder={l('Выберите ноду', 'Select a node')}
-                            data={(nodes.data ?? []).map(n => ({ value: n.uuid, label: n.name }))}
-                            value={uuid} onChange={setSelected} disabled={nodes.isPending || nodes.isError}
-                            nothingFoundMessage={l('Ноды не найдены', 'No nodes found')} />
-                        {uuid && details.isPending && <Loader size="sm" />}
-                        {uuid && details.isError && <Alert color="red">{l('Не удалось получить данные выбранной ноды.', 'Could not load the selected node.')}</Alert>}
-                        {!uuid && <Text c="dimmed" size="sm">{l('Выберите ноду для настройки сайта, плагинов, SSH и установки.', 'Select a node to configure the site, plugins, SSH and installation.')}</Text>}
-                        {node && <Stack key={node.uuid} gap="sm">
-                            <Card withBorder padding="sm">
-                                <Group justify="space-between" wrap="wrap">
-                                    <Text fw={600}>{l('Сайт-заглушка (SelfSteal)', 'SelfSteal site')}</Text>
-                                    <SelfStealSitesFeature node={node} buttonLabel />
-                                </Group>
-                            </Card>
-                            <Card withBorder padding="sm">
-                                <Stack gap="xs"><Text fw={600}>{l('Плагины ноды', 'Node plugins')}</Text><NodePluginsShortcutFeature node={node}/></Stack>
-                            </Card>
-                            <Card withBorder padding="sm">
-                                <Stack gap="xs">
-                                    <Text fw={600}>{l('SSH-доступ и установка ноды', 'SSH access and node installation')}</Text>
-                                    <SshEnrollmentFeature nodeUuid={node.uuid} nodeName={node.name}/>
-                                    <Button variant="light" leftSection={<TbTerminal2 size={18}/>} onClick={() => showModal('nodes_nodeSshTerminal', {node})}>{l('Терминал выбранной ноды', 'Selected node terminal')}</Button>
-                                    <NodeInstallWizardFeature nodeUuid={node.uuid}/>
-                                </Stack>
-                            </Card>
-                        </Stack>}
-                    </Stack>
-                </Card>
-                <Card withBorder padding="md"><TunnelsFeature /></Card>
-                <Card withBorder padding="md">
-                    <Stack gap="sm">
-                        <Group gap="xs"><ThemeIcon variant="light"><TbNetwork size={20}/></ThemeIcon><Title order={4}>{l('Подписки и балансировщик', 'Subscriptions and load balancing')}</Title></Group>
-                        <ClientAutoBalancerWidget global />
-                        <SubscriptionAdvancedFeature />
-                        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-                            {subscriptionDestinations.map(item => (
-                                <Button key={item.key} variant="light" component={Link} to={item.href}
-                                    justify="space-between" rightSection={<TbArrowRight size={16}/>}
-                                    styles={{ root: { minHeight: 36, height: 'auto', paddingBlock: 8 }, label: { whiteSpace: 'normal', textAlign: 'left' } }}>
-                                    <Text component="span" size="sm">{subscriptionLabels[item.key]}</Text>
-                                </Button>
-                            ))}
-                        </SimpleGrid>
-                    </Stack>
-                </Card>
-                <Card withBorder padding="md">
-                    <Stack gap="sm">
-                        <Group gap="xs"><ThemeIcon variant="light"><TbSettings size={20}/></ThemeIcon><Title order={4}>{l('Обслуживание и автоматизация', 'Maintenance and automation')}</Title></Group>
-                        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
-                            {maintenanceDestinations.map(item => (
-                                <Button key={item.section} variant="light" component={Link} to={item.href}
-                                    justify="space-between" rightSection={<TbArrowRight size={16}/>}
-                                    styles={{ root: { minHeight: 36, height: 'auto', paddingBlock: 8 }, label: { whiteSpace: 'normal', textAlign: 'left' } }}>
-                                    <Text component="span" size="sm">{mt(item.section)}</Text>
-                                </Button>
-                            ))}
-                        </SimpleGrid>
-                    </Stack>
-                </Card>
-                <Card withBorder padding="md">
-                    <Stack gap="sm">
-                        <Group gap="xs"><ThemeIcon variant="light"><TbWorld size={20}/></ThemeIcon><Title order={4}>{l('Конфигурации сети', 'Network configuration')}</Title></Group>
-                        <Text fw={600}>WARP Native</Text>
-                        {node ? <WarpNativePanel key={node.uuid} nodeUuid={node.uuid} nodeName={node.name}/> :
-                            <Text c="dimmed" size="sm">{l('Выберите ноду в разделе выше, чтобы настроить WARP Native.', 'Select a node above to configure WARP Native.')}</Text>}
-                        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-                            <Button component={Link} to={ROUTES.DASHBOARD.MANAGEMENT.CONFIG_PROFILES} variant="light">{l('Профили и инбаунды', 'Profiles and inbounds')}</Button>
-                            <Button component={Link} to={ROUTES.DASHBOARD.MANAGEMENT.HOSTS} variant="light">{l('Хосты', 'Hosts')}</Button>
-                            <Button component={Link} to={ROUTES.DASHBOARD.MANAGEMENT.QWDTT} variant="light">qWDTT</Button>
-                            <Button component={Link} to={ROUTES.DASHBOARD.MANAGEMENT.NODE_PLUGINS.ROOT} variant="light">{l('Управление плагинами', 'Manage plugins')}</Button>
-                        </SimpleGrid>
-                    </Stack>
-                </Card>
-            </Stack>
+                            <TunnelsFeature />
+                        </Stack>
+                    </Accordion.Panel>
+                </Accordion.Item>
+                <Accordion.Item value="subscriptions">
+                    <Accordion.Control icon={<ThemeIcon variant="light"><TbNetwork size={20}/></ThemeIcon>}>{l('Подписки и балансировщик', 'Subscriptions and load balancing')}</Accordion.Control>
+                    <Accordion.Panel>
+                        <Stack gap="sm">
+                            <ClientAutoBalancerWidget global />
+                            <SubscriptionAdvancedFeature />
+                            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+                                {subscriptionDestinations.map(item => (
+                                    <Button key={item.key} variant="light" component={Link} to={item.href}
+                                        justify="space-between" rightSection={<TbArrowRight size={16}/>}
+                                        styles={{ root: { minHeight: 36, height: 'auto', paddingBlock: 8 }, label: { whiteSpace: 'normal', textAlign: 'left' } }}>
+                                        <Text component="span" size="sm">{subscriptionLabels[item.key]}</Text>
+                                    </Button>
+                                ))}
+                            </SimpleGrid>
+                        </Stack>
+                    </Accordion.Panel>
+                </Accordion.Item>
+                <Accordion.Item value="maintenance">
+                    <Accordion.Control icon={<ThemeIcon variant="light"><TbSettings size={20}/></ThemeIcon>}>{l('Обслуживание и автоматизация', 'Maintenance and automation')}</Accordion.Control>
+                    <Accordion.Panel>
+                        <Stack gap="sm">
+                            <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
+                                {maintenanceDestinations.map(item => (
+                                    <Button key={item.section} variant="light" component={Link} to={item.href}
+                                        justify="space-between" rightSection={<TbArrowRight size={16}/>}
+                                        styles={{ root: { minHeight: 36, height: 'auto', paddingBlock: 8 }, label: { whiteSpace: 'normal', textAlign: 'left' } }}>
+                                        <Text component="span" size="sm">{mt(item.section)}</Text>
+                                    </Button>
+                                ))}
+                            </SimpleGrid>
+                        </Stack>
+                    </Accordion.Panel>
+                </Accordion.Item>
+                <Accordion.Item value="network">
+                    <Accordion.Control icon={<ThemeIcon variant="light"><TbWorld size={20}/></ThemeIcon>}>{l('Конфигурации сети', 'Network configuration')}</Accordion.Control>
+                    <Accordion.Panel>
+                        <Stack gap="sm">
+                            <Text fw={600}>WARP Native</Text>
+                            <Select searchable clearable label={l('Нода для WARP Native', 'Node for WARP Native')}
+                                placeholder={l('Выберите ноду', 'Select a node')}
+                                data={(nodes.data ?? []).map(n => ({ value: n.uuid, label: `${n.name} · ${n.isDisabled ? l('Отключена', 'Disabled') : n.isConnected ? l('В сети', 'Online') : l('Не в сети', 'Offline')}` }))}
+                                value={uuid} onChange={setSelected} disabled={nodes.isPending || nodes.isError}
+                                nothingFoundMessage={l('Ноды не найдены', 'No nodes found')} />
+                            {nodes.isError && <Alert color="red">{l('Не удалось загрузить список нод.', 'Could not load nodes.')}</Alert>}
+                            {uuid && details.isPending && <Loader size="sm" />}
+                            {uuid && details.isError && <Alert color="red">{l('Не удалось получить данные выбранной ноды.', 'Could not load the selected node.')}</Alert>}
+                            {node && <WarpNativePanel key={node.uuid} nodeUuid={node.uuid} nodeName={node.name}/>}
+                            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+                                <Button component={Link} to={ROUTES.DASHBOARD.MANAGEMENT.CONFIG_PROFILES} variant="light">{l('Профили и инбаунды', 'Profiles and inbounds')}</Button>
+                                <Button component={Link} to={ROUTES.DASHBOARD.MANAGEMENT.HOSTS} variant="light">{l('Хосты', 'Hosts')}</Button>
+                                <Button component={Link} to={ROUTES.DASHBOARD.MANAGEMENT.QWDTT} variant="light">qWDTT</Button>
+                                <Button component={Link} to={ROUTES.DASHBOARD.MANAGEMENT.NODE_PLUGINS.ROOT} variant="light">{l('Управление плагинами', 'Manage plugins')}</Button>
+                            </SimpleGrid>
+                        </Stack>
+                    </Accordion.Panel>
+                </Accordion.Item>
+            </Accordion>
             <BridgeWizardFeature nodes={nodes.data} opened={bridgeOpen} onClose={() => setBridgeOpen(false)}/>
         </Page>
     )

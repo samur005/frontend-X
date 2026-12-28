@@ -53,3 +53,14 @@ test('advanced entry reuses the actual node features and scoped WARP settings', 
     const router=readFileSync(new URL('../src/app/router/router.tsx',import.meta.url),'utf8')
     assert.match(router,/<Route element=\{<MaintenancePage backToAdvanced \/>\} path=\{ROUTES\.DASHBOARD\.TOOLS\.ADVANCED_MAINTENANCE\}/)
 })
+
+
+test('WARP Native exposes a synchronized node picker without scrolling',()=>{
+    const page=readFileSync(new URL('../src/pages/dashboard/advanced/advanced.page.tsx',import.meta.url),'utf8')
+    const warp=page.slice(page.indexOf('<Text fw={600}>WARP Native</Text>'))
+    assert.match(warp,/label=\{l\('Нода для WARP Native'/)
+    assert.match(warp,/value=\{uuid\} onChange=\{setSelected\}/)
+    assert.match(warp,/n\.isConnected/)
+    assert.match(warp,/<WarpNativePanel key=\{node\.uuid\} nodeUuid=\{node\.uuid\}/)
+    assert.doesNotMatch(warp,/Выберите ноду в разделе выше/)
+})
