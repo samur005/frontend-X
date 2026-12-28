@@ -18,6 +18,7 @@ import {
     isBalancerActive, previewBalancerHosts, readBalancerSettings, record, settingsFingerprint
 } from './client-auto-balancer.model'
 import type { AutoBalancerSettings, AutoBalancerStrategy, PreviewStatus } from './client-auto-balancer.model'
+import { createBalancerTemplate, newTemplateName, newTemplateSchema } from './client-auto-balancer-template.model'
 
 const queryKey = ['client-auto-balancer-default-template']
 const listQueryKey = ['client-auto-balancer-template-list']
@@ -222,6 +223,11 @@ function BalancerForm({ template, onSaved }: { template: Template; onSaved: () =
 }
 
 function BalancerSettingsModal({ onClose }: { onClose: () => void }) {
+    const queryClient = useQueryClient()
+    const [creating, setCreating] = useState(false)
+    const [newName, setNewName] = useState('')
+    const [base, setBase] = useState<string | null>(null)
+    const [copyWarning, setCopyWarning] = useState(false)
     const templates = useQuery({ queryKey: listQueryKey, queryFn: getXrayTemplates })
     const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null)
     const uuid = selectedTemplate ?? templates.data?.find((item) => item.name === 'Default')?.uuid ?? ''
@@ -230,8 +236,45 @@ function BalancerSettingsModal({ onClose }: { onClose: () => void }) {
         queryFn: () => getXrayTemplate(uuid),
         enabled: !!uuid
     })
+    const list = templates.data ?? []
+    const options = list.map((item) => ({ value: item.uuid, label: item.name }))
+    const nameCheck = newTemplateName.safeParse(newName)
+    const nameError = !nameCheck.success ? nameCheck.error.issues[0]?.message :
+        list.some((item) => item.name === nameCheck.data) ? 'Шаблон с таким именем уже существует' : null
+    const create = useMutation({
+        mutationFn: () => createBalancerTemplate(newName, base, {
+            read: async (id) => (await getXrayTemplate(id)).templateJson,
+            create: async (name) => newTemplateSchema.parse((await instance.post('/api/subscription-templates', {
+                name, templateType: 'XRAY_JSON'
+            })).data).response,
+            copy: async (id, content) => {
+                const result = templateSchema.parse((await instance.patch('/api/subscription-templates', {
+                    uuid: id, templateJson: content
+                })).data).response
+                if (result.uuid !== id) throw new Error('Панель не подтвердила копирование')
+            }
+        }),
+        retry: false,
+        onSuccess: ({ template: created, copyFailed }) => {
+            queryClient.setQueryData<typeof list>(listQueryKey, (previous) => [
+                ...(previous ?? []).filter((item) => item.uuid !== created.uuid), created
+            ])
+            setSelectedTemplate(created.uuid)
+            setCreating(false)
+            setCopyWarning(copyFailed)
+            void queryClient.invalidateQueries({ queryKey: listQueryKey })
+            void queryClient.invalidateQueries({ queryKey: templateQueryKey(created.uuid) })
+            void queryClient.invalidateQueries({ queryKey: ['subscriptionTemplate'] })
+            notifications.show({ message: copyFailed ? 'Шаблон создан, но копирование не подтверждено.' : 'Шаблон создан. Настройте автовыбор.', color: copyFailed ? 'yellow' : 'teal' })
+        },
+        onError: () => {
+            void queryClient.invalidateQueries({ queryKey: listQueryKey })
+            notifications.show({ message: 'Создание не подтверждено. Проверьте обновлённый список перед повтором.', color: 'red' })
+        }
+    })
     const mobile = useMediaQuery('(max-width: 48em)')
-    return <Modal opened onClose={onClose} title="Настройка клиентского балансировщика"
+    return <Modal opened onClose={create.isPending ? () => undefined : onClose} closeOnEscape={!create.isPending}
+        closeOnClickOutside={!create.isPending} withCloseButton={!create.isPending} title="Настройка клиентского балансировщика"
         centered={!mobile} fullScreen={mobile} size="lg"
         styles={mobile ? {
             content: { maxHeight: '100dvh', display: 'flex', flexDirection: 'column' },
@@ -240,12 +283,32 @@ function BalancerSettingsModal({ onClose }: { onClose: () => void }) {
         } : undefined}>
         <Stack>
             {templates.isPending ? <Loader size="sm" /> : templates.isError ? <Alert color="red">Не удалось загрузить Xray JSON шаблоны.</Alert> : <>
-                <Select label="Шаблон подписки Xray JSON" data={(templates.data ?? []).map((item) => ({ value: item.uuid, label: item.name }))}
-                    value={uuid || null} onChange={setSelectedTemplate} allowDeselect={false}
+                <Select label="Шаблон подписки Xray JSON" data={options}
+                    value={uuid || null} onChange={(value) => { setSelectedTemplate(value); setCopyWarning(false) }} allowDeselect={false} disabled={creating}
                     description="Настройка применяется к подпискам, использующим выбранный шаблон." />
-                {!uuid ? <Alert color="yellow">Нет доступных шаблонов.</Alert> : template.isPending ? <Loader size="sm" /> :
+                {!creating ? <Button variant="light" onClick={() => {
+                    setNewName(''); setBase(uuid || null); setCreating(true); setCopyWarning(false)
+                }}>+ Создать шаблон</Button> :
+                    <Card withBorder>
+                        <Stack gap="sm">
+                            <Text fw={600}>Новый шаблон Xray JSON</Text>
+                            <TextInput label="Название шаблона" placeholder="AutoBalancer2" value={newName}
+                                onChange={(event) => setNewName(event.currentTarget.value)} disabled={create.isPending}
+                                error={newName.length ? nameError : null} required />
+                            <Select label="Основа" data={[{ value: 'builtin', label: 'Стандартная конфигурация' }, ...options]}
+                                value={base ?? 'builtin'} onChange={(value) => setBase(value === 'builtin' ? null : value)}
+                                allowDeselect={false} disabled={create.isPending} />
+                            <Alert color="blue">Создаётся отдельный шаблон. Существующие подписки и хосты не переназначаются автоматически.</Alert>
+                            <Group justify="flex-end">
+                                <Button variant="default" disabled={create.isPending} onClick={() => setCreating(false)}>Отмена</Button>
+                                <Button disabled={!!nameError} loading={create.isPending} onClick={() => create.mutate()}>Создать</Button>
+                            </Group>
+                        </Stack>
+                    </Card>}
+                {copyWarning && <Alert color="yellow">Шаблон создан, но копирование основы не подтверждено. Проверьте его содержимое перед применением.</Alert>}
+                {!creating && (!uuid ? <Alert color="yellow">Нет доступных шаблонов.</Alert> : template.isPending ? <Loader size="sm" /> :
                     template.isError || !template.data ? <Alert color="red">Не удалось загрузить шаблон.</Alert> :
-                    <BalancerForm key={uuid} template={template.data} onSaved={onClose} />}
+                    <BalancerForm key={uuid} template={template.data} onSaved={onClose} />)}
             </>}
         </Stack>
     </Modal>
