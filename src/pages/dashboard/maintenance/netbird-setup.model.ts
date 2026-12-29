@@ -22,7 +22,7 @@ export function netbirdFixedOriginValid(origin:unknown,ip:unknown):boolean {
 }
 export function netbirdPlanPayload(panel:boolean,nodes:string[],join:boolean,origin:string,catalog:unknown,fixedOriginIp='',originApproved=false):Data|null {
     const c=asRecord(catalog),available=asRows(c.nodes).filter(n=>n.sshEnrolled===true).map(n=>n.uuid)
-    if((!panel&&!nodes.length)||nodes.length>3||new Set(nodes.map(n=>n.toLowerCase())).size!==nodes.length||nodes.some(n=>!netbirdUuid(n)||!available.includes(n)))return null
+    if((!panel&&!nodes.length)||nodes.length>3||nodes.some(n=>!netbirdUuid(n)||!available.includes(n))||new Set(nodes.map(n=>n.toLowerCase())).size!==nodes.length)return null
     if(!join)return {includePanel:panel,nodeUuids:nodes,join:false,managementUrl:NETBIRD_CLOUD}
     if(!netbirdJoinAvailable(c)||!originApproved||!netbirdFixedOriginValid(origin,fixedOriginIp))return null
     return {includePanel:panel,nodeUuids:nodes,join:true,managementUrl:origin,fixedOriginIp}
