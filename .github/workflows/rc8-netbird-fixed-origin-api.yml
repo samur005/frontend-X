@@ -1,0 +1,29 @@
+name: RC8 fixed-origin NetBird UI candidate
+on:
+  push:
+    branches: [test/rc8-netbird-fixed-origin-ui-final]
+    paths: ['.github/workflows/rc8-netbird-fixed-origin-api.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'samur005/frontend-X' && github.ref == 'refs/heads/test/rc8-netbird-fixed-origin-ui-final'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -euo pipefail
+          test "$(git diff --name-only 7fe01191a0d5ec11257ae2b830ce8f44f7fb39a4 HEAD)" = ".github/workflows/rc8-netbird-fixed-origin-api.yml"
+          node --test tests/netbird-setup.test.mjs
+          echo FIXED_ORIGIN_NETBIRD_FRONTEND_MODEL_PASS
+      - run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          echo FIXED_ORIGIN_NETBIRD_FRONTEND_TYPECHECK_PASS
