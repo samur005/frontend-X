@@ -1,0 +1,51 @@
+name: Qualify read-only panel IPv4 migration wizard
+on:
+  push:
+    branches: ['candidate/panel-ip-migration-plan-ci']
+    paths: ['.github/workflows/qualify-panel-ip-migration.yml']
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      SOURCE: b8f2bfcb05da06bb1ed1556b97ec208b44769cf9
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact candidate inputs and fixture-only CI additions
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$SOURCE" HEAD
+          printf '%s\n' .github/workflows/qualify-panel-ip-migration.yml tests/ci-panel-ip-fixture/fixture.tsx tests/ci-panel-ip-fixture/index.html tests/ci-panel-ip-fixture/stubs.tsx tests/ci-panel-ip-fixture/vite.config.ts | LC_ALL=C sort | diff -u - <(git diff --name-only "$SOURCE" HEAD | LC_ALL=C sort)
+          printf '%s\n' src/pages/dashboard/advanced/advanced.page.tsx src/pages/dashboard/advanced/panel-ip-migration.feature.tsx src/pages/dashboard/advanced/panel-ip-migration.model.ts tests/panel-ip-migration.test.mjs | LC_ALL=C sort | diff -u - <(git diff --name-only 20068d756d44c77d1adbf47568d9135906eb4372 "$SOURCE" | LC_ALL=C sort)
+      - run: npm ci
+      - run: node --experimental-strip-types --test tests/*.test.mjs
+      - run: npm run typecheck
+      - run: npm run cb
+      - name: Exercise actual Advanced entry at mobile width with synthetic node fixtures
+        run: |
+          set -euo pipefail
+          fixture=tests/ci-panel-ip-fixture
+          ./node_modules/.bin/vite build --config "$fixture/vite.config.ts"
+          ./node_modules/.bin/vite preview --config "$fixture/vite.config.ts" --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/rwx-ip-fixture.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..40}; do if curl -fsS http://127.0.0.1:4173/dashboard/tools/advanced >/dev/null; then break; fi; sleep 1; done
+          curl -fsS http://127.0.0.1:4173/dashboard/tools/advanced >/dev/null
+          chrome=$(command -v google-chrome || command -v chromium)
+          timeout 90s "$chrome" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-background-networking --disable-default-apps --disable-sync --no-first-run --window-size=412,915 --virtual-time-budget=20000 --dump-dom http://127.0.0.1:4173/dashboard/tools/advanced > "$RUNNER_TEMP/rwx-ip-result.html" 2> "$RUNNER_TEMP/rwx-ip-browser.log"
+          python3 - "$RUNNER_TEMP/rwx-ip-result.html" <<'PY'
+          import pathlib,re,sys
+          html=pathlib.Path(sys.argv[1]).read_text()
+          match=re.search(r'<pre id="result">([^<]+)</pre>',html)
+          assert match,"Missing browser result marker"
+          print(match.group(1))
+          assert match.group(1)=="MIGRATION_ADVANCED_BROWSER_PASS"
+          PY
