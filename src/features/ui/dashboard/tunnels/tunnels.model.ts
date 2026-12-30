@@ -10,7 +10,9 @@ export type TunnelAction = (typeof tunnelActions)[TunnelType][number]
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 export const validNodeId = (id: unknown): id is string => typeof id === 'string' && uuid.test(id)
 export const validPort = (port: unknown): port is number => typeof port === 'number' && Number.isInteger(port) && port > 1023 && port <= 65535 && port !== 2222
+export const managementFirewallActions = ['tunnels.management.firewall.plan', 'tunnels.management.firewall.apply', 'tunnels.management.firewall.rollback'] as const
 export const tunnelReady = (capabilities: Set<string>, type: TunnelType) => tunnelActions[type].every(action => capabilities.has(action))
+export const managementFirewallReady = (capabilities: Set<string>) => managementFirewallActions.every(action => capabilities.has(action))
 export const catalogOptions = (value: unknown) => asRows(value).filter(n => validNodeId(n.uuid) && !!safeLabel(n.name)).map(n => ({value: String(n.uuid), label: safeLabel(n.name)}))
 export function planValid(value: unknown, type: TunnelType = 'cascade'): boolean {
     const result = asRecord(value)
@@ -44,6 +46,34 @@ export function cascadePayload(form: CascadeForm, catalog: Data): Data | null {
 export function cascadePending(value: unknown): Data[] {
     return asRows(value).filter(p => isJobId(p.operationId) &&
         (p.status==='applying' || p.status==='rollback_failed'))
+}
+export function managementDiagnostics(value: unknown) {
+    const r = asRecord(value)
+    const checks = asRecord(r.checks)
+    const fw = r.firewallAudit && typeof r.firewallAudit === 'object' ? asRecord(r.firewallAudit) : null
+    const boolOrNull = (v: unknown) => typeof v === 'boolean' ? v : null
+    const strList = (v: unknown) => Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length > 0) : []
+    return {
+        routeState: safeLabel(r.routeState),
+        readyForManualSwitch: r.readyForManualSwitch === true,
+        writerFenceQualified: r.writerFenceQualified === true,
+        autoFailoverEnabled: r.autoFailoverEnabled === true,
+        hotFailoverBlockedReason: safeLabel(r.hotFailoverBlockedReason),
+        hotFailoverBlockedReasonEn: safeLabel(r.hotFailoverBlockedReasonEn),
+        reasons: strList(r.reasons),
+        sshReachable: boolOrNull(checks.sshReachable),
+        allowTcpForwarding: boolOrNull(checks.allowTcpForwarding),
+        allowTcpForwardingValue: safeLabel(checks.allowTcpForwardingValue),
+        loopbackDirectTcpip: boolOrNull(checks.loopbackDirectTcpip),
+        tlsFingerprintMatch: boolOrNull(checks.tlsFingerprintMatch),
+        mtlsRejectsUnauthenticated: boolOrNull(checks.mtlsRejectsUnauthenticated),
+        firewallAudit: fw ? {
+            loopbackAllowed: boolOrNull(fw.loopbackAllowed),
+            currentPanelAllowed: boolOrNull(fw.currentPanelAllowed),
+            stalePanelIps: strList(fw.stalePanelIps),
+            needsReconcile: fw.needsReconcile === true,
+        } : null,
+    }
 }
 export function cascadeStatus(value:unknown){
     const r=asRecord(value)

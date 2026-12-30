@@ -8,7 +8,7 @@ import { executeMaintenance } from '@pages/dashboard/maintenance/maintenance.api
 import { asRecord, asRows, isJobId, parseCapabilities, resolveQueuedResult, safeLabel, type Action, type Data } from '@pages/dashboard/maintenance/maintenance.model'
 import { QueryKeys } from '@shared/api/hooks'
 import { SshEnrollmentFeature } from '../nodes/ssh-enrollment/ssh-enrollment.feature'
-import { blankCascade, cascadePayload, cascadePending, cascadeStatus, catalogOptions, planValid, tunnelReady, type CascadeForm, type TunnelType } from './tunnels.model'
+import { blankCascade, cascadePayload, cascadePending, cascadeStatus, catalogOptions, managementDiagnostics, managementFirewallReady, planValid, tunnelReady, type CascadeForm, type TunnelType } from './tunnels.model'
 
 const wait=(signal?:AbortSignal)=>new Promise<void>((resolve,reject)=>{
     if(signal?.aborted){reject(signal.reason);return}
@@ -46,17 +46,17 @@ export function TunnelsFeature(){
 function TunnelWizard({type,onClose}:{type:TunnelType;onClose:()=>void}){
     const {i18n}=useTranslation();const ru=i18n.language.startsWith('ru');const tr=(r:string,e:string)=>ru?r:e
     const mobile=useMediaQuery('(max-width: 640px)');const query=useQueryClient()
-    const [catalog,setCatalog]=useState<Data|null>(null);const [available,setAvailable]=useState(false)
+    const [catalog,setCatalog]=useState<Data|null>(null);const [available,setAvailable]=useState(false);const [fwAvailable,setFwAvailable]=useState(false);const [fwPlan,setFwPlan]=useState<Data|null>(null);const [fwConfirmed,setFwConfirmed]=useState(false);const [fwResult,setFwResult]=useState<Data|null>(null)
     const [node,setNode]=useState('');const [form,setForm]=useState<CascadeForm>(()=>({...blankCascade,mode:type==='direct'?'direct':'reverse'}))
     const [plan,setPlan]=useState<Data|null>(null);const [result,setResult]=useState<Data|null>(null)
     const [status,setStatus]=useState<Data|null>(null);const [busy,setBusy]=useState(true)
     const [mutating,setMutating]=useState(false);const [error,setError]=useState('');const [confirmed,setConfirmed]=useState(false)
     const [uncertain,setUncertain]=useState(false);const lock=useRef(false);const controller=useRef<AbortController|null>(null)
-    const clear=()=>{setPlan(null);setResult(null);setStatus(null);setConfirmed(false);setError('')}
+    const clear=()=>{setPlan(null);setResult(null);setStatus(null);setConfirmed(false);setFwPlan(null);setFwConfirmed(false);setFwResult(null);setError('')}
     const update=(patch:Partial<CascadeForm>)=>{setForm(f=>({...f,...patch}));clear()}
     async function refresh(signal?:AbortSignal){
         const caps=parseCapabilities(await run('capabilities',{},false,signal));const supported=tunnelReady(caps,type)
-        setAvailable(supported)
+        setAvailable(supported);setFwAvailable(type==='management'&&managementFirewallReady(caps))
         if(!supported){setCatalog(null);return}
         const r=await run(operation(type,'catalog'),{},false,signal)
         if(r.status!=='ok'){setCatalog(null);setError(safeLabel(r.message)||tr('Каталог недоступен.','Catalog unavailable.'));return}
@@ -79,6 +79,7 @@ function TunnelWizard({type,onClose}:{type:TunnelType;onClose:()=>void}){
     const direct=type==='direct'
     const pending=cascade?cascadePending(catalog?.pendingOperations):asRows(catalog?.pendingOperations)
     const check=cascadeStatus(status)
+    const mgmtDiag=type==='management'&&status&&status.nodeUuid===node?managementDiagnostics(status):null
     const managed=asRows(catalog?.managedCascades)
     const nodes=asRows(catalog?.nodes)
     const options=catalogOptions(nodes)
@@ -136,9 +137,32 @@ function TunnelWizard({type,onClose}:{type:TunnelType;onClose:()=>void}){
                 {type==='management'?<>
                     <Select label={tr('Нода','Node')} value={node||null} data={options} disabled={blocked} searchable onChange={v=>{setNode(v||'');clear()}}/>
                     {selected?.eligible===false&&<Alert color="yellow">{safeLabel(selected.reason)||tr('Нода пока не готова к настройке резерва','Node is not yet eligible for fallback')}</Alert>}
-                    {selected&&<><SshEnrollmentFeature nodeUuid={node} nodeName={safeLabel(selected.name)}/><Group wrap="wrap"><Button disabled={busy} variant="light" onClick={()=>void locked(async()=>{const r=await run(operation(type,'status'),{nodeUuid:node});setStatus(r)})}>{tr('Проверить состояние','Check status')}</Button>
-                        {status?.enabled===true&&status.nodeUuid===node&&<Button color="orange" variant="light" disabled={busy||uncertain} onClick={()=>modals.openConfirmModal({title:tr('Отключить резерв управления?','Disable management fallback?'),children:<Text size="sm">{tr('Если прямое управление недоступно, рабочий резервный туннель должен сохраниться.','If direct management is unreachable, keep the working reserve tunnel.')}</Text>,labels:{confirm:tr('Отключить','Disable'),cancel:tr('Отмена','Cancel')},onConfirm:()=>void locked(async()=>{const r=await run(operation(type,'disable'),{nodeUuid:node},true);setResult(r);setStatus(await run(operation(type,'status'),{nodeUuid:node}));await refresh()},true)})}>{tr('Отключить резерв','Disable fallback')}</Button>}
-                    </Group></>}
+                    <Alert color="yellow">{tr('Автоматический failover и горячий writer-fence отключены (assertRuntimeWriterFenceQualified = false). Доступны только диагностика, правка фаервола 2222 с бэкапом и ручное переключение с подтверждением оператора.','Automatic failover and hot writer-fence are disabled (assertRuntimeWriterFenceQualified = false). Only read-only diagnostics, port 2222 firewall reconciliation with backup, and operator-confirmed manual switching are available.')}</Alert>
+                    {selected&&<><SshEnrollmentFeature nodeUuid={node} nodeName={safeLabel(selected.name)}/><Group wrap="wrap">
+                        <Button disabled={busy} variant="light" onClick={()=>void locked(async()=>{const r=await run(operation(type,'status'),{nodeUuid:node});setStatus(r)})}>{tr('Диагностика резервного пути','Diagnose reserve path')}</Button>
+                        {fwAvailable&&<Button disabled={busy} variant="light" color="teal" onClick={()=>void locked(async()=>{setFwPlan(null);setFwConfirmed(false);const r=await run('tunnels.management.firewall.plan',{nodeUuid:node});if(r.status==='ok')setFwPlan(r);else setError(safeLabel(r.message)||safeLabel(r.reason)||tr('Не удалось составить план фаервола.','Failed to plan firewall reconciliation.'))})}>{tr('Проверить фаервол 2222','Check port 2222 firewall')}</Button>}
+                        {(status?.enabled===true||status?.routeState==='reverse_active')&&status.nodeUuid===node&&<Button color="orange" variant="light" disabled={busy||uncertain} onClick={()=>modals.openConfirmModal({title:tr('Вернуть прямое управление нодой?','Return node to direct management?'),children:<Text size="sm">{tr('Если прямое управление недоступно, рабочий резервный туннель будет сохранён.','If direct management is unreachable, the working reserve tunnel will be retained.')}</Text>,labels:{confirm:tr('Вернуть прямое управление','Return to direct'),cancel:tr('Отмена','Cancel')},onConfirm:()=>void locked(async()=>{const r=await run(operation(type,'disable'),{nodeUuid:node},true);setResult(r);setStatus(await run(operation(type,'status'),{nodeUuid:node}));await refresh()},true)})}>{tr('Вернуть прямое управление','Return to direct')}</Button>}
+                    </Group>
+                    {mgmtDiag&&<Card withBorder padding="sm"><Stack gap="xs">
+                        <Group justify="space-between" wrap="wrap"><Text fw={600} size="sm">{tr('Диагностика резервного SSH-пути','Reserve SSH path diagnostics')}</Text><Badge color={mgmtDiag.readyForManualSwitch?'green':'orange'}>{displayState(mgmtDiag.routeState)}</Badge></Group>
+                        <Group gap="xs" wrap="wrap">
+                            <Badge color={mgmtDiag.sshReachable?'green':'red'}>SSH: {mgmtDiag.sshReachable?'OK':'FAIL'}</Badge>
+                            <Badge color={mgmtDiag.allowTcpForwarding?'green':'red'}>AllowTcpForwarding: {mgmtDiag.allowTcpForwardingValue||'?'}</Badge>
+                            <Badge color={mgmtDiag.loopbackDirectTcpip?'green':'red'}>Loopback 127.0.0.1:2222: {mgmtDiag.loopbackDirectTcpip?'OK':'BLOCKED'}</Badge>
+                            <Badge color={mgmtDiag.tlsFingerprintMatch?'green':'red'}>{tr('TLS-отпечаток','TLS fingerprint')}: {mgmtDiag.tlsFingerprintMatch?'MATCH':'MISMATCH'}</Badge>
+                            <Badge color={mgmtDiag.mtlsRejectsUnauthenticated?'green':'red'}>{tr('mTLS без сертификата','mTLS unauth')}: {mgmtDiag.mtlsRejectsUnauthenticated?'REJECTED':'OPEN'}</Badge>
+                        </Group>
+                        {mgmtDiag.firewallAudit&&<Text size="xs" c="dimmed">{tr('Фаервол 2222','Firewall 2222')}: loopback={mgmtDiag.firewallAudit.loopbackAllowed?'OK':'BLOCKED'}, panelIP={mgmtDiag.firewallAudit.currentPanelAllowed?'OK':'MISSING'}{mgmtDiag.firewallAudit.stalePanelIps.length>0 ? ', ' + tr('устаревшие IP','stale IPs') + ': ' + mgmtDiag.firewallAudit.stalePanelIps.join(', ') : ''}</Text>}
+                        {mgmtDiag.reasons.length>0&&<Alert color="yellow"><Stack gap={4}>{mgmtDiag.reasons.map((msg,idx)=><Text key={idx} size="xs">{msg}</Text>)}</Stack></Alert>}
+                    </Stack></Card>}
+                    {fwPlan&&isJobId(fwPlan.planId)&&<Card withBorder padding="sm"><Stack gap="xs">
+                        <Text fw={600} size="sm">{tr('План согласования фаервола 2222 (dry-run)','Port 2222 firewall reconciliation plan (dry-run)')}</Text>
+                        {Array.isArray(fwPlan.plannedActions)&&fwPlan.plannedActions.length>0?(fwPlan.plannedActions as string[]).map((a,i)=><Text key={i} size="xs">• {a}</Text>):<Text size="xs" c="dimmed">{tr('Правила уже актуальны.','Rules are already up to date.')}</Text>}
+                        <Checkbox checked={fwConfirmed} disabled={busy} onChange={e=>setFwConfirmed(e.currentTarget.checked)} label={tr('Подтверждаю правку правил фаервола 2222 с автоматическим бэкапом и возможностью отката','I confirm applying port 2222 firewall rules with automatic backup and rollback')}/>
+                        <Group><Button disabled={busy||!fwConfirmed} color="teal" onClick={()=>void locked(async()=>{const pid=fwPlan.planId;setFwPlan(null);setFwConfirmed(false);const r=await run('tunnels.management.firewall.apply',{planId:pid},true);setFwResult(r);setStatus(await run(operation(type,'status'),{nodeUuid:node}))},true)}>{tr('Применить правку фаервола','Apply firewall fix')}</Button></Group>
+                    </Stack></Card>}
+                    {fwResult&&isJobId(fwResult.operationId)&&<Alert color={fwResult.status==='ok'?'green':'red'}><Group justify="space-between" wrap="wrap"><Text size="xs">{tr('Правка фаервола выполнена. Бэкап сохранён.','Firewall updated. Backup saved.')}</Text><Button size="xs" variant="light" color="orange" disabled={busy} onClick={()=>void locked(async()=>{const r=await run('tunnels.management.firewall.rollback',{operationId:fwResult.operationId},true);setFwResult(r);setStatus(await run(operation(type,'status'),{nodeUuid:node}))},true)}>{tr('Откатить фаервол','Rollback firewall')}</Button></Group></Alert>}
+                    </>}
                 </>:<>
                     <Select searchable label={tr('Входная нода','Entry node')} value={form.entryUuid||null} data={options.filter(n=>n.value!==form.exitUuid&&asRows(nodes.find(r=>r.uuid===n.value)?.sources).length>0)} disabled={blocked} onChange={v=>{const chosen=nodes.find(n=>n.uuid===v);const sources=asRows(chosen?.sources);update({entryUuid:v||'',sourceHostUuid:direct&&sources.length&&typeof sources[0].uuid==='string'?sources[0].uuid:'',...(direct&&typeof chosen?.suggestedClientPort==='number'?{clientPort:chosen.suggestedClientPort}:{}),...(direct&&v&&exit?{remark:`${safeLabel(chosen?.name)} → ${safeLabel(exit.name)}`.slice(0,100)}:{})})}}/>
                     <Select searchable label={tr('Выходная нода','Exit node')} value={form.exitUuid||null} data={options.filter(n=>n.value!==form.entryUuid&&(!direct||asRows(nodes.find(r=>r.uuid===n.value)?.sources).length>0))} disabled={blocked} onChange={v=>{const chosen=nodes.find(n=>n.uuid===v);const sources=asRows(chosen?.sources);update({exitUuid:v||'',...(direct?{exitSourceHostUuid:sources.length&&typeof sources[0].uuid==='string'?sources[0].uuid:'',...(typeof chosen?.suggestedExitPort==='number'?{bridgePort:chosen.suggestedExitPort}:{}),...(v&&entry?{remark:`${safeLabel(entry.name)} → ${safeLabel(chosen?.name)}`.slice(0,100)}:{})}:{})})}}/>

@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import {
+    managementDiagnostics,
+    managementFirewallActions,
+    managementFirewallReady,
+    planValid,
+    tunnelActions,
+    tunnelReady,
+} from '../src/features/ui/dashboard/tunnels/tunnels.model.ts'
+
+test('management tunnel capabilities require exact action set and firewall actions', () => {
+    const caps = new Set([...tunnelActions.management, ...managementFirewallActions])
+    assert.equal(tunnelReady(caps, 'management'), true)
+    assert.equal(managementFirewallReady(caps), true)
+    caps.delete('tunnels.management.firewall.rollback')
+    assert.equal(managementFirewallReady(caps), false)
+    assert.equal(tunnelReady(caps, 'management'), true)
+})
+
+test('managementDiagnostics parses 6 readiness checks and writer-fence gate safely', () => {
+    const parsed = managementDiagnostics({
+        routeState: 'direct_active',
+        readyForManualSwitch: false,
+        writerFenceQualified: false,
+        autoFailoverEnabled: false,
+        hotFailoverBlockedReason: 'Автоматическое переключение отключено',
+        hotFailoverBlockedReasonEn: 'Automatic failover disabled',
+        reasons: ['Фаервол ноды блокирует loopback (-i lo) на порт 2222.'],
+        checks: {
+            sshReachable: true,
+            allowTcpForwarding: true,
+            allowTcpForwardingValue: 'yes',
+            loopbackDirectTcpip: false,
+            tlsFingerprintMatch: false,
+            mtlsRejectsUnauthenticated: true,
+        },
+        firewallAudit: {
+            loopbackAllowed: false,
+            currentPanelAllowed: true,
+            stalePanelIps: ['94.232.42.146', '155.212.191.60'],
+            needsReconcile: true,
+        },
+    })
+    assert.equal(parsed.sshReachable, true)
+    assert.equal(parsed.allowTcpForwarding, true)
+    assert.equal(parsed.loopbackDirectTcpip, false)
+    assert.equal(parsed.mtlsRejectsUnauthenticated, true)
+    assert.equal(parsed.writerFenceQualified, false)
+    assert.equal(parsed.autoFailoverEnabled, false)
+    assert.equal(parsed.firewallAudit?.loopbackAllowed, false)
+    assert.deepEqual(parsed.firewallAudit?.stalePanelIps, ['94.232.42.146', '155.212.191.60'])
+})
+
+test('planValid requires safeToApply=true for management tunnel plans', () => {
+    const id = 'a'.repeat(32)
+    assert.equal(planValid({ status: 'ok', planId: id, applyEnabled: true, safeToApply: true }, 'management'), true)
+    assert.equal(planValid({ status: 'ok', planId: id, applyEnabled: true, safeToApply: false }, 'management'), false)
+})
+
+test('tunnels.feature.tsx exposes Russian+English diagnostics, firewall reconcile, and writer-fence notice', () => {
+    const src = readFileSync(new URL('../src/features/ui/dashboard/tunnels/tunnels.feature.tsx', import.meta.url), 'utf8')
+    assert.match(src, /assertRuntimeWriterFenceQualified/)
+    assert.match(src, /tunnels\.management\.firewall\.plan/)
+    assert.match(src, /tunnels\.management\.firewall\.apply/)
+    assert.match(src, /tunnels\.management\.firewall\.rollback/)
+    assert.match(src, /AllowTcpForwarding/)
+    assert.match(src, /mTLS/)
+})
