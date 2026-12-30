@@ -20,6 +20,7 @@ import { ClientAutoBalancerWidget } from '@widgets/dashboard/node-extensions/cli
 
 import { getMaintenanceText } from '../maintenance/maintenance.locales'
 import { maintenanceDestinations, selectedNodeUuid, subscriptionDestinations } from './advanced.model'
+import { PanelIpMigrationFeature } from './panel-ip-migration.feature'
 
 export function AdvancedPage() {
     const { t, i18n } = useTranslation()
@@ -88,6 +89,22 @@ export function AdvancedPage() {
                                 </Card>
                             </Stack>}
                         </Stack>
+                    </Accordion.Panel>
+                </Accordion.Item>
+                <Accordion.Item value="panel-ip-migration">
+                    <Accordion.Control icon={<ThemeIcon variant="light"><TbNetwork size={20}/></ThemeIcon>}>{l('Смена IP панели', 'Panel IP migration')}</Accordion.Control>
+                    <Accordion.Panel>
+                        <PanelIpMigrationFeature
+                            nodes={nodes.data?.map(n => ({
+                                uuid: n.uuid, name: n.name, address: n.address, port: n.port,
+                                isConnected: n.isConnected, isConnecting: n.isConnecting, isDisabled: n.isDisabled,
+                                hasProxy: Boolean(n.proxyUrl)
+                            }))}
+                            fetching={nodes.isFetching}
+                            failed={nodes.isError}
+                            fetchedAt={nodes.dataUpdatedAt}
+                            onRefresh={() => { void nodes.refetch() }}
+                            language={language}/>
                     </Accordion.Panel>
                 </Accordion.Item>
                 <Accordion.Item value="tunnels">
