@@ -6,7 +6,7 @@ const netbirdUuid = (v: unknown): v is string => typeof v === 'string' && /^[a-f
 const netbirdKey = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{12,128}$(?![\s\S])/.test(v)
 function availableTargets(panel: boolean,nodes: string[],catalog:unknown): boolean {
     const c=asRecord(catalog), available=asRows(c.nodes).filter(n=>n.sshEnrolled===true).map(n=>n.uuid)
-    return (panel||nodes.length>0)&&nodes.length<=3&&new Set(nodes.map(n=>n.toLowerCase())).size===nodes.length&&nodes.every(n=>netbirdUuid(n)&&available.includes(n))
+    return (panel||nodes.length>0)&&nodes.length<=3&&nodes.every(n=>netbirdUuid(n)&&available.includes(n))&&new Set(nodes.map(n=>n.toLowerCase())).size===nodes.length
 }
 function fixedOrigin(value:string):boolean {
     if(value.length>253||!value.startsWith('https://'))return false
@@ -32,7 +32,7 @@ export function netbirdPlanPayload(panel: boolean, nodes: string[], join: boolea
 }
 export function netbirdApplyPayload(supported:Set<Action>,value:unknown,keys:Record<string,string>,now=Date.now()/1000): Data|null {
     const p=asRecord(value), rows=asRows(p.targets), required=rows.filter(v=>v.needsKey===true).map(v=>v.target)
-    if (!supported.has('netbird.setup.apply')||!netbirdPlanId(p.planId)||p.status!=='ok'||p.state!=='planned'||p.applyEnabled!==true||typeof p.expiresAt!=='number'||p.expiresAt<=now||!rows.length||rows.length>4||required.some(v=>v!=='panel'&&!netbirdUuid(v))||new Set(required).size!==required.length) return null
+    if (p.join===true||!supported.has('netbird.setup.apply')||!netbirdPlanId(p.planId)||p.status!=='ok'||p.state!=='planned'||p.applyEnabled!==true||typeof p.expiresAt!=='number'||p.expiresAt<=now||!rows.length||rows.length>4||required.some(v=>v!=='panel'&&!netbirdUuid(v))||new Set(required).size!==required.length) return null
     if (required.length!==0||Object.keys(keys).length!==required.length||Object.keys(keys).some(k=>!required.includes(k)||!netbirdKey(keys[k]))||new Set(Object.values(keys)).size!==Object.keys(keys).length)return null
     return {planId:p.planId,setupKeys:{...keys}}
 }
