@@ -1,13 +1,14 @@
 import { Alert, Badge, Button, Card, Group, NumberInput, SimpleGrid, Stack, Switch, Text, Title } from '@mantine/core'
 import { useState } from 'react'
-import { TbAlertCircle, TbCloudDownload, TbPlayerPlay, TbRefresh, TbTrash } from 'react-icons/tb'
+import { TbAlertCircle, TbPlayerPlay, TbRefresh, TbTrash } from 'react-icons/tb'
 import type { ReactNode } from 'react'
 import { CertificateWizardFeature } from '@features/ui/dashboard/certificates/certificate-wizard.feature'
 import { BackupRestoreFeature } from '@features/ui/dashboard/backup-restore/backup-restore.feature'
 import { TelegramBackupFeature } from '@features/ui/dashboard/telegram-backup/telegram-backup.feature'
 import type { TextKey, Translate } from './maintenance.locales'
 import { NetbirdSetupFeature } from './netbird-setup.feature'
-import { asRecord, asRows, automationPayload, componentRestartPayload, formatSize, isBackupId, isValidRetention, safeLabel, type Action, type Data, type Operation, type Section } from './maintenance.model'
+import { BackupArchiveList } from './backup-archive-list'
+import { asRecord, asRows, automationPayload, componentRestartPayload, formatSize, isValidRetention, safeLabel, type Action, type Data, type Operation, type Section } from './maintenance.model'
 
 const statusKeys: Record<string, TextKey> = {
     ok:'ok', online:'online', offline:'offline', not_installed:'notInstalled', healthy:'healthyState', unhealthy:'unhealthy', running:'running', stopped:'stopped', reachable:'reachable', unreachable:'unreachable', skipped:'skipped', warning:'warning', failed:'failed', success:'passed', succeeded:'passed', manual_required:'manualRequired', not_checked:'notChecked', missing:'missing', expires_soon:'expiresSoon', expired:'expired', valid:'valid', verified:'verified', unverified:'unverified', 'server-certificate':'verified', present:'present', absent:'absent', unavailable:'inaccessible', unknown:'unknown', disabled:'disabled', enabled:'enabled', scheduled:'scheduled', partial:'partial', api:'apiMode', basic:'basicMode', error:'error', expiring:'expiresSoon', exited:'stopped', restart:'restart', restarted:'restart', die:'stopped', start:'running'
@@ -56,10 +57,7 @@ function Backups({data,supported,busy,t,perform,download}:BaseProps){
             {supported.has('backup.prune')&&<><NumberInput label={t('keep')} value={keep} onChange={setKeep} min={1} max={90} allowDecimal={false} w={180}/><Button color="red" variant="light" disabled={busy||!isValidRetention(keep)||rows.length<=Number(keep)} leftSection={<TbTrash/>} onClick={()=>{if(isValidRetention(keep))perform('backup.prune',{keep})}}>{t('prune')}</Button></>}
         </Group></Card>
         {!rows.length&&<Empty t={t} backup/>}
-        {rows.map((row,i)=><RowCard key={isBackupId(row.id)?row.id:i} title={isBackupId(row.id)?row.id:t('unknown')} extra={isBackupId(row.id)?<Button color="teal" variant="light" size="xs" leftSection={<TbCloudDownload/>} disabled={busy} onClick={()=>{if(isBackupId(row.id))download(row.id)}}>{t('download')}</Button>:<Text size="xs" c="dimmed">{t('noDownload')}</Text>}>
-            <Facts facts={[[t('size'),formatSize(row.sizeBytes)],[t('created'),dateValue(row.createdAt)]]}/>
-            {typeof row.sha256==='string'&&/^[a-f0-9]{64}$/.test(row.sha256)&&<Text c="dimmed" size="xs" style={{overflowWrap:'anywhere'}}>{t('checksum')}: {row.sha256}</Text>}
-        </RowCard>)}
+        {!!rows.length&&<BackupArchiveList rows={rows} busy={busy} t={t} formatDate={dateValue} download={download}/>}
     </Stack>
 }
 function Checker({data,supported,busy,t,perform}:BaseProps){return <Stack gap="md"><Info>{t('checkerNote')}</Info><Facts facts={[[t('state'),<Status value={data.status} t={t}/>],[t('installed'),yesNo(data.installed,t)],[t('healthy'),<Status value={data.healthy} t={t}/>],[t('checkedAt'),dateValue(data.checkedAt)],[t('lastResultAt'),dateValue(data.lastResultAt)],[t('total'),textValue(data.total)],[t('available'),textValue(data.available)],[t('inaccessible'),textValue(data.unavailable)],[t('unknown'),textValue(data.unknown)],[t('source'),data.source==='scheduled'?t('scheduled'):t('unknown')]]}/>{data.installed===false&&<Info>{t('setupChecker')}</Info>}{supported.has('checker.check')&&<Button disabled={busy} variant="light" leftSection={<TbRefresh/>} onClick={()=>perform('checker.check')}>{t('check')}</Button>}</Stack>}
