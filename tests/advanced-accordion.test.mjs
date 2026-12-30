@@ -6,8 +6,8 @@ const page = readFileSync(new URL('../src/pages/dashboard/advanced/advanced.page
 const regions = [...page.matchAll(/<Accordion\.Item value="([^"]+)">([\s\S]*?)<\/Accordion\.Item>/g)]
 const section = key => regions.find(region => region[1] === key)?.[2]
 
-test('advanced uses five collapsible accessible sections, all closed initially', () => {
-    assert.deepEqual(regions.map(region => region[1]), ['nodes','tunnels','subscriptions','maintenance','network'])
+test('advanced uses six collapsible accessible sections, all closed initially', () => {
+    assert.deepEqual(regions.map(region => region[1]), ['nodes','panel-ip-migration','tunnels','subscriptions','maintenance','network'])
     assert.match(page, /<Accordion [^>]+order=\{3\}[^>]+defaultValue=\{null\}[^>]+keepMounted keepMountedMode="display-none"/)
     assert.doesNotMatch(page, /<Accordion [^>]*\bmultiple[\s=>]/)
     assert.match(page, /minHeight: 56/)
@@ -22,6 +22,7 @@ test('actions remain discoverable in their sections and both node selectors stay
     for (const component of ['SelfStealSitesFeature','NodePluginsShortcutFeature','SshEnrollmentFeature','NodeInstallWizardFeature']) {
         assert.ok(section('nodes').includes('<'+component))
     }
+    assert.match(section('panel-ip-migration'), /<PanelIpMigrationFeature/)
     assert.match(section('tunnels'), /setBridgeOpen\(true\)/)
     assert.match(section('tunnels'), /<TunnelsFeature/)
     assert.match(page, /<BridgeWizardFeature/)
