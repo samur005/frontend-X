@@ -1,0 +1,24 @@
+name: Backup archive disclosures qualification
+on:
+  push:
+    branches: ['candidate/backup-archive-disclosures-ci']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 20068d756d44c77d1adbf47568d9135906eb4372
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: test "$(git rev-parse HEAD)" = '20068d756d44c77d1adbf47568d9135906eb4372'
+      - run: npm ci
+      - run: node --experimental-strip-types --test tests/backup-archive-list.test.mjs tests/maintenance.test.mjs tests/telegram-backup.test.mjs
+      - run: npm run typecheck
+      - run: npm run cb
