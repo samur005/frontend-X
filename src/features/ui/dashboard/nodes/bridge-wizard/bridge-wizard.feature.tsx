@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { HiSwitchHorizontal } from 'react-icons/hi'
 
 import { executeMaintenance } from '@pages/dashboard/maintenance/maintenance.api'
-import { asRecord, asRows, resolveQueuedResult, safeLabel, type Action, type Data } from '@pages/dashboard/maintenance/maintenance.model'
+import { asRecord, asRows, isJobId, parseCapabilities, resolveQueuedResult, safeLabel, type Action, type Data } from '@pages/dashboard/maintenance/maintenance.model'
 import { QueryKeys } from '@shared/api/hooks'
 
 import { SshEnrollmentFeature } from '../ssh-enrollment/ssh-enrollment.feature'
@@ -43,6 +43,10 @@ export function BridgeWizardFeature({ opened, onClose }: { nodes: Node[] | undef
     const [result, setResult] = useState<Data | null>(null)
     const [state, setState] = useState<'loading' | 'idle' | 'planning' | 'applying' | 'recovering'>('idle')
     const [confirmed, setConfirmed] = useState(false)
+    const [removeAvailable, setRemoveAvailable] = useState(false)
+    const [removePlan, setRemovePlan] = useState<CascadeRemovePlan | null>(null)
+    const [removeConfirmed, setRemoveConfirmed] = useState(false)
+    const [removeResult, setRemoveResult] = useState<CascadeRemoveResult | null>(null)
     const [error, setError] = useState('')
     const controller = useRef<AbortController | null>(null)
     const guard = useRef(false)
@@ -51,6 +55,7 @@ export function BridgeWizardFeature({ opened, onClose }: { nodes: Node[] | undef
     const rows = asRows(catalog.nodes)
     const squads = asRows(catalog.squads)
     const incomplete = asRows(catalog.pendingOperations)
+    const managedBridges = asRows(catalog.managedBridges)
     const entry = rows.find(n => n.uuid === form.entryUuid)
     const exit = rows.find(n => n.uuid === form.exitUuid)
     const sources = asRows(entry?.sources)
@@ -68,6 +73,8 @@ export function BridgeWizardFeature({ opened, onClose }: { nodes: Node[] | undef
     async function refresh(signal?: AbortSignal) {
         setState('loading'); setError('')
         try {
+            const caps = parseCapabilities(await run('capabilities', {}, false, signal).catch(() => ({})))
+            setRemoveAvailable(bridgeRemoveReady(caps))
             const response = await run('bridge.catalog', {}, false, signal)
             if (response.status !== 'ok') { setCatalog({}); setError(safeLabel(response.message) || tr('Каталог недоступен.', 'Catalog unavailable.')); return }
             setCatalog(response)
@@ -139,6 +146,32 @@ export function BridgeWizardFeature({ opened, onClose }: { nodes: Node[] | undef
         finally { setState('idle'); guard.current = false }
     }
 
+    async function planBridgeRemove(id: unknown) {
+        if (!bridgeJobId(id) || busy || guard.current) return
+        guard.current = true; setState('planning'); setError(''); setRemovePlan(null); setRemoveConfirmed(false); setRemoveResult(null)
+        try {
+            const response = await run('bridge.remove.plan', { operationId: id }, false)
+            const parsed = parseRemovePlan(response)
+            if (parsed) setRemovePlan(parsed)
+            else setError(safeLabel(response.message) || tr('Не удалось подготовить план удаления моста.', 'Could not prepare bridge removal plan.'))
+        } catch { setError(tr('Не удалось проверить удаление моста.', 'Could not preview bridge removal.')) }
+        finally { setState('idle'); guard.current = false }
+    }
+
+    async function applyBridgeRemove() {
+        if (!removePlan || !removeConfirmed || busy || guard.current) return
+        guard.current = true; const pid = removePlan.planId
+        setState('applying'); setError(''); setRemovePlan(null); setRemoveConfirmed(false)
+        try {
+            const response = await run('bridge.remove.apply', { planId: pid }, true)
+            const parsed = parseRemoveResult(response)
+            if (parsed) setRemoveResult(parsed)
+            if (response.status !== 'ok') setError(safeLabel(response.message) || tr('Удаление моста завершено не полностью.', 'Bridge removal did not complete cleanly.'))
+            await invalidate(); await refresh()
+        } catch { setError(tr('Не удалось подтвердить удаление моста. Проверьте журнал.', 'Bridge removal could not be verified. Review the journal.')) }
+        finally { setState('idle'); guard.current = false }
+    }
+
     const blocked = busy || !!incomplete.length || result?.status === 'unknown'
     const description = (result?.status === 'ok' && result.ssProbe === true && result.vlessProbe === true)
     return (
@@ -156,6 +189,33 @@ export function BridgeWizardFeature({ opened, onClose }: { nodes: Node[] | undef
                         {!!incomplete.length && <Alert color="red" title={tr('Незавершённая операция', 'Unfinished operation')}>
                             <Stack gap="xs"><Text size="sm">{tr('Сначала завершите откат. Существующие настройки не будут перезаписаны при конфликте.', 'Recover first. Unrelated existing configuration is not overwritten in case of conflict.')}</Text>
                             {incomplete.map(item => <Button key={safeLabel(item.id)} disabled={busy} color="red" variant="light" onClick={() => void recover(item.id)}>{tr('Восстановить', 'Recover')} {safeLabel(item.id).slice(0,8)}</Button>)}</Stack>
+                        </Alert>}
+                        {!!managedBridges.length && <Alert color="gray" title={tr('Настроенные мосты', 'Managed bridges')}>
+                            <Stack gap="xs">{managedBridges.map(item => isJobId(item.operationId) && <Group key={item.operationId} justify="space-between" wrap="wrap">
+                                <Group gap="xs"><Text size="sm">{safeLabel(item.remark) || item.operationId.slice(0, 8)}</Text>{item.status === 'remove_intervention_required' && <Badge size="xs" color="orange">{tr('Требуется вмешательство', 'Intervention required')}</Badge>}</Group>
+                                {removeAvailable && <Button size="xs" color="red" variant="light" disabled={busy} onClick={() => void planBridgeRemove(item.operationId)}>{tr('Удалить каскад', 'Remove cascade')}</Button>}
+                            </Group>)}</Stack>
+                        </Alert>}
+                        {removePlan && <Alert color={removePlan.interventionCount > 0 ? 'orange' : 'red'} title={tr('Подтверждение удаления моста', 'Confirm bridge removal')}>
+                            <Stack gap="xs">
+                                <Text size="sm" fw={500}>{removePlan.remark || removePlan.operationId.slice(0, 8)}</Text>
+                                <Text size="xs">{removePlan.message}</Text>
+                                <Stack gap={4}>{removePlan.items.map((item, i) => <Group key={i} justify="space-between" wrap="wrap"><Text size="xs">{item.label}{item.reason ? ' — ' + item.reason : ''}</Text><Badge size="xs" color={item.state === 'intervention_required' ? 'orange' : item.state === 'already_removed' ? 'gray' : 'red'}>{item.state === 'intervention_required' ? tr('Требуется вмешательство', 'Intervention required') : item.state === 'already_removed' ? tr('Уже удалён', 'Already removed') : tr('Будет удалён', 'Will remove')}</Badge></Group>)}</Stack>
+                                <Checkbox disabled={busy} checked={removeConfirmed} onChange={v => setRemoveConfirmed(v.currentTarget.checked)} label={tr('Подтверждаю бэкап БД и удаление перечисленных объектов моста', 'Confirm DB backup and removal of listed bridge objects')} />
+                                <Group gap="xs"><Button size="xs" color="red" disabled={busy || !removeConfirmed} onClick={() => void applyBridgeRemove()}>{tr('Подтвердить удаление', 'Confirm removal')}</Button><Button size="xs" variant="default" disabled={busy} onClick={() => { setRemovePlan(null); setRemoveConfirmed(false) }}>{tr('Отмена', 'Cancel')}</Button></Group>
+                            </Stack>
+                        </Alert>}
+                        {removeResult && <Alert color={removeResult.status === 'ok' ? 'teal' : 'orange'} title={removeResult.status === 'ok' ? tr('Мост удалён', 'Bridge removed') : tr('Требуется вмешательство', 'Intervention required')}>
+                            <Stack gap="xs">
+                                {removeResult.message && <Text size="sm">{removeResult.message}</Text>}
+                                <Group gap="xs" wrap="wrap">
+                                    <Badge color={removeResult.verification.panelClean ? 'teal' : 'orange'}>{removeResult.verification.panelClean ? tr('Панель очищена', 'Panel clean') : tr('Остались объекты в панели', 'Panel leftovers')}</Badge>
+                                    <Badge color={removeResult.verification.firewallMarkersGone ? 'teal' : 'orange'}>{removeResult.verification.firewallMarkersGone ? tr('Firewall очищен', 'Firewall clean') : tr('Остались правила firewall', 'Firewall leftovers')}</Badge>
+                                    <Badge color={removeResult.verification.portsClosed ? 'teal' : 'orange'}>{removeResult.verification.portsClosed ? tr('Порты закрыты', 'Ports closed') : tr('Порты ещё заняты', 'Ports still open')}</Badge>
+                                    {removeResult.archived && <Badge color="blue">{tr('Журнал в архиве', 'Journal archived')}</Badge>}
+                                </Group>
+                                <Stack gap={4}>{removeResult.items.map((item, i) => <Group key={i} justify="space-between" wrap="wrap"><Text size="xs">{item.label}{item.reason ? ' — ' + item.reason : ''}</Text><Badge size="xs" color={item.status === 'removed' ? 'teal' : item.status === 'already_removed' ? 'gray' : 'orange'}>{item.status === 'removed' ? tr('Удалён', 'Removed') : item.status === 'already_removed' ? tr('Уже удалён', 'Already removed') : tr('Требуется вмешательство', 'Intervention required')}</Badge></Group>)}</Stack>
+                            </Stack>
                         </Alert>}
                         <Select label={tr('Входная нода', 'Entry node')} searchable disabled={blocked} data={entryOptions} value={form.entryUuid || null}
                             onChange={v => update({ entryUuid: v || '', sourceHostUuid: '' })} description={tr('Куда подключается клиент (online, отдельный профиль)', 'Where clients connect (online, exclusive profile)')} />

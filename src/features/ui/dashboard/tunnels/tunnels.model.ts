@@ -163,3 +163,80 @@ export const effectiveReserveMode = (state: ReturnType<typeof managementModeStat
     const resolved: string = override
     return { mode: resolved === 'inherit' ? state.globalMode : resolved === 'auto' ? 'auto' : 'manual', override }
 }
+
+export const cascadeRemoveActions = {
+    cascade: ['tunnels.cascade.remove.plan', 'tunnels.cascade.remove.apply'],
+    direct: ['tunnels.direct.remove.plan', 'tunnels.direct.remove.apply'],
+} as const
+export const cascadeRemoveReady = (capabilities: Set<string>, type: 'cascade' | 'direct') =>
+    cascadeRemoveActions[type].every(action => capabilities.has(action))
+export const bridgeRemoveActions = ['bridge.remove.plan', 'bridge.remove.apply'] as const
+export const bridgeRemoveReady = (capabilities: Set<string>) =>
+    bridgeRemoveActions.every(action => capabilities.has(action))
+
+export type CascadeRemovePlanItem = {
+    kind: string; label: string; state: 'will_remove' | 'already_removed' | 'intervention_required'; reason: string
+}
+export type CascadeRemovePlan = {
+    planId: string; operationId: string; kind: string; remark: string;
+    items: CascadeRemovePlanItem[]; interventionCount: number; willArchive: boolean; message: string
+}
+export function parseRemovePlan(value: unknown): CascadeRemovePlan | null {
+    const r = asRecord(value)
+    if (r.status !== 'ok' || !isJobId(r.planId) || !isJobId(r.operationId)) return null
+    const items: CascadeRemovePlanItem[] = asRows(r.items).map(item => ({
+        kind: safeLabel(item.kind),
+        label: safeLabel(item.label),
+        state: item.state === 'already_removed' ? 'already_removed' : item.state === 'intervention_required' ? 'intervention_required' : 'will_remove',
+        reason: safeLabel(item.reason),
+    }))
+    return {
+        planId: String(r.planId),
+        operationId: String(r.operationId),
+        kind: safeLabel(r.kind),
+        remark: safeLabel(r.remark),
+        items,
+        interventionCount: typeof r.interventionCount === 'number' && Number.isFinite(r.interventionCount) ? r.interventionCount : 0,
+        willArchive: r.willArchive === true,
+        message: safeLabel(r.message),
+    }
+}
+
+export type CascadeRemoveResultItem = {
+    kind: string; label: string; status: 'removed' | 'already_removed' | 'intervention_required' | 'error'; verified: boolean; reason: string
+}
+export type CascadeRemoveResult = {
+    status: string; operationId: string; remark: string; backupId: string;
+    archived: boolean; archiveFile: string; message: string;
+    items: CascadeRemoveResultItem[];
+    verification: { panelClean: boolean; firewallMarkersGone: boolean; unitsGone: boolean; portsClosed: boolean; allClean: boolean }
+}
+export function parseRemoveResult(value: unknown): CascadeRemoveResult | null {
+    const r = asRecord(value)
+    if (typeof r.status !== 'string' || !r.status) return null
+    const v = asRecord(r.verification)
+    const items: CascadeRemoveResultItem[] = asRows(r.items).map(item => ({
+        kind: safeLabel(item.kind),
+        label: safeLabel(item.label),
+        status: item.status === 'removed' ? 'removed' : item.status === 'already_removed' ? 'already_removed' : item.status === 'intervention_required' ? 'intervention_required' : 'error',
+        verified: item.verified === true,
+        reason: safeLabel(item.reason),
+    }))
+    return {
+        status: safeLabel(r.status),
+        operationId: isJobId(r.operationId) ? String(r.operationId) : '',
+        remark: safeLabel(r.remark),
+        backupId: safeLabel(r.backupId),
+        archived: r.archived === true,
+        archiveFile: safeLabel(r.archiveFile),
+        message: safeLabel(r.message),
+        items,
+        verification: {
+            panelClean: v.panelClean === true,
+            firewallMarkersGone: v.firewallMarkersGone === true,
+            unitsGone: v.unitsGone === true,
+            portsClosed: v.portsClosed === true,
+            allClean: v.allClean === true,
+        },
+    }
+}
