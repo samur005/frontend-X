@@ -117,3 +117,49 @@ export function managementLifecycleCheck(value: unknown) {
         reasons: strList(r.reasons),
     }
 }
+
+export const managementModeActions = ['tunnels.management.mode.get', 'tunnels.management.mode.set'] as const
+export const managementModeReady = (capabilities: Set<string>) => managementModeActions.every(action => capabilities.has(action))
+export type ReserveMode = 'auto' | 'manual'
+export type ReserveOverride = ReserveMode | 'inherit'
+export type ReserveAutoStatus = 'enabled' | 'already_enabled' | 'intervention_required' | 'failed'
+export type ReserveAutoAttempt = {
+    at: string; trigger: string; status: ReserveAutoStatus; modeSource: string;
+    reasons: string[]; operationId: string; rollbackAvailable: boolean; checkAllPassed: boolean | null
+}
+const reserveAutoStatuses: string[] = ['enabled', 'already_enabled', 'intervention_required', 'failed']
+export function reserveAutoAttempt(value: unknown): ReserveAutoAttempt | null {
+    const r = asRecord(value)
+    if (typeof r.status !== 'string' || !reserveAutoStatuses.includes(r.status)) return null
+    return {
+        at: safeLabel(r.at),
+        trigger: safeLabel(r.trigger),
+        status: r.status as ReserveAutoStatus,
+        modeSource: safeLabel(r.modeSource),
+        reasons: Array.isArray(r.reasons) ? r.reasons.filter((x): x is string => typeof x === 'string' && x.length > 0).map(x => safeLabel(x)) : [],
+        operationId: isJobId(r.operationId) ? String(r.operationId) : '',
+        rollbackAvailable: r.rollbackAvailable === true,
+        checkAllPassed: typeof r.checkAllPassed === 'boolean' ? r.checkAllPassed : null,
+    }
+}
+export function managementModeState(value: unknown) {
+    const r = asRecord(value)
+    const mode = (v: unknown): ReserveMode => v === 'auto' ? 'auto' : 'manual'
+    const overrides = asRecord(r.nodeOverrides)
+    const lastAuto: Record<string, ReserveAutoAttempt> = {}
+    for (const [k, v] of Object.entries(asRecord(r.lastAuto))) {
+        const parsed = reserveAutoAttempt(v)
+        if (validNodeId(k) && parsed) lastAuto[k.toLowerCase()] = parsed
+    }
+    return {
+        ok: r.status === 'ok',
+        globalMode: mode(r.globalMode),
+        nodeOverrides: Object.fromEntries(Object.entries(overrides).filter(([k, v]) => validNodeId(k) && (v === 'auto' || v === 'manual')).map(([k, v]) => [k.toLowerCase(), v as ReserveMode])) as Record<string, ReserveMode>,
+        lastAuto,
+    }
+}
+export const effectiveReserveMode = (state: ReturnType<typeof managementModeState>, nodeUuid: string): { mode: ReserveMode; override: ReserveOverride } => {
+    const override: ReserveOverride = state.nodeOverrides[nodeUuid.toLowerCase()] ?? 'inherit'
+    const resolved: string = override
+    return { mode: resolved === 'inherit' ? state.globalMode : resolved === 'auto' ? 'auto' : 'manual', override }
+}

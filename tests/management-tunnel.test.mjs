@@ -124,3 +124,27 @@ test('tunnels.feature.tsx exposes per-node enable/disable/delete/check/rollback 
     }
     assert.match(src, /openConfirmModal/)
 })
+
+test('reserve auto/manual mode state parses safely and resolves per-node override', async () => {
+    const { managementModeActions, managementModeReady, managementModeState, effectiveReserveMode, reserveAutoAttempt } = await import('../src/features/ui/dashboard/tunnels/tunnels.model.ts')
+    const node = '11111111-1111-4111-8111-111111111111'
+    const other = '22222222-2222-4222-8222-222222222222'
+    assert.equal(managementModeReady(new Set(managementModeActions)), true)
+    assert.equal(managementModeReady(new Set(['tunnels.management.mode.get'])), false)
+    const empty = managementModeState({})
+    assert.equal(empty.globalMode, 'manual')
+    assert.deepEqual(effectiveReserveMode(empty, node), { mode: 'manual', override: 'inherit' })
+    const st = managementModeState({
+        status: 'ok', globalMode: 'auto',
+        nodeOverrides: { [node]: 'manual', [other]: 'bogus', bad: 'auto' },
+        lastAuto: { [node]: { status: 'intervention_required', at: '2026-12-31T00:00:00Z', trigger: 'ssh_enrollment', reasons: ['Посторонние правила', 5], operationId: null } },
+    })
+    assert.equal(st.globalMode, 'auto')
+    assert.deepEqual(st.nodeOverrides, { [node]: 'manual' })
+    assert.deepEqual(effectiveReserveMode(st, node), { mode: 'manual', override: 'manual' })
+    assert.deepEqual(effectiveReserveMode(st, other), { mode: 'auto', override: 'inherit' })
+    assert.equal(st.lastAuto[node].status, 'intervention_required')
+    assert.deepEqual(st.lastAuto[node].reasons, ['Посторонние правила'])
+    assert.equal(reserveAutoAttempt({ status: 'weird' }), null)
+    assert.equal(reserveAutoAttempt(undefined), null)
+})

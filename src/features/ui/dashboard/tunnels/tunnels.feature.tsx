@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Card, Checkbox, Group, Loader, Modal, MultiSelect, NumberInput, Select, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Badge, Button, Card, SegmentedControl, Checkbox, Group, Loader, Modal, MultiSelect, NumberInput, Select, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
 import { useQueryClient } from '@tanstack/react-query'
@@ -8,7 +8,7 @@ import { executeMaintenance } from '@pages/dashboard/maintenance/maintenance.api
 import { asRecord, asRows, isJobId, parseCapabilities, resolveQueuedResult, safeLabel, type Action, type Data } from '@pages/dashboard/maintenance/maintenance.model'
 import { QueryKeys } from '@shared/api/hooks'
 import { SshEnrollmentFeature } from '../nodes/ssh-enrollment/ssh-enrollment.feature'
-import { blankCascade, cascadePayload, cascadePending, cascadeStatus, catalogOptions, managementDiagnostics, managementFirewallReady, managementLifecycleCheck, managementLifecycleReady, planValid, tunnelReady, type CascadeForm, type TunnelType } from './tunnels.model'
+import { blankCascade, cascadePayload, cascadePending, cascadeStatus, catalogOptions, managementDiagnostics, managementFirewallReady, managementLifecycleCheck, managementLifecycleReady, effectiveReserveMode, managementModeReady, managementModeState, planValid, tunnelReady, type CascadeForm, type TunnelType } from './tunnels.model'
 
 const wait=(signal?:AbortSignal)=>new Promise<void>((resolve,reject)=>{
     if(signal?.aborted){reject(signal.reason);return}
@@ -21,6 +21,35 @@ async function run(action:Action,payload:Data={},confirmed=false,signal?:AbortSi
         (id,s)=>executeMaintenance('job.status',{id},false,s),wait,signal,900))
 }
 const operation=(type:TunnelType, suffix:'catalog'|'plan'|'apply'|'status'|'disable'|'recover') => `tunnels.${type}.${suffix}` as Action
+
+
+function ReserveModePanel({node,tr}:{node:string;tr:(r:string,e:string)=>string}){
+    const [state,setState]=useState<ReturnType<typeof managementModeState>|null>(null)
+    const [busy,setBusy]=useState(false);const [error,setError]=useState('')
+    const load=async()=>{const r=await run('tunnels.management.mode.get');if(r.status==='ok')setState(managementModeState(r));else setError(safeLabel(r.message)||tr('Не удалось получить режим.','Could not load mode.'))}
+    useEffect(()=>{void load().catch(()=>setError(tr('Не удалось получить режим.','Could not load mode.')))
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    },[])
+    const save=async(payload:Data)=>{if(busy)return;setBusy(true);setError('');try{const r=await run('tunnels.management.mode.set',payload,true);if(r.status==='ok')await load();else setError(safeLabel(r.message)||tr('Режим не сохранён.','Mode not saved.'))}catch{setError(tr('Результат неизвестен. Обновите режим.','Result unknown. Reload mode.'))}finally{setBusy(false)}}
+    const eff=state&&node?effectiveReserveMode(state,node):null
+    const last=state&&node?state.lastAuto[node.toLowerCase()]??null:null
+    const statusText=(v:string)=>v==='enabled'?tr('включён автоматически','enabled automatically'):v==='already_enabled'?tr('уже был включён','was already enabled'):v==='intervention_required'?tr('требуется вмешательство','intervention required'):tr('ошибка автовключения','auto-enable failed')
+    const statusColor=(v:string)=>v==='enabled'||v==='already_enabled'?'green':v==='intervention_required'?'orange':'red'
+    const triggerText=(v:string)=>v==='ssh_enrollment'?tr('подключение SSH','SSH enrollment'):v==='node_install'?tr('установка ноды','node install'):v
+    const fmt=(v:string)=>{const d=new Date(v);return Number.isNaN(d.getTime())?v:d.toLocaleString()}
+    return <Card withBorder padding="sm"><Stack gap="xs">
+        <Group justify="space-between" wrap="wrap"><Text fw={600} size="sm">{tr('Режим подготовки резервного туннеля','Reserve tunnel preparation mode')}</Text>{state&&<Badge color={state.globalMode==='auto'?'blue':'gray'}>{state.globalMode==='auto'?tr('Авто','Auto'):tr('Ручной','Manual')}</Badge>}</Group>
+        <Text size="xs" c="dimmed">{tr('Авто: после успешного подключения SSH или установки ноды панель сама включает резервный туннель для этой ноды и проверяет его (с бэкапом и откатом, как при ручном «Включить»). Если мешают посторонние правила, ничего не меняется и ставится статус «требуется вмешательство». Трафик не переключается, автоматическое переключение на резерв остаётся выключенным. Ручной: как раньше, включение только кнопкой «Включить».','Auto: after successful SSH enrollment or node install the panel enables and checks the reserve tunnel for that node (with backup and rollback, same as manual Enable). Conflicting foreign rules are not forced; status becomes "intervention required". Traffic is not switched and automatic failover stays off. Manual: previous behavior.')}</Text>
+        {error&&<Alert color="red">{error}</Alert>}
+        {state&&<Group gap="sm" wrap="wrap"><Text size="sm">{tr('Для всех нод:','All nodes:')}</Text><SegmentedControl size="xs" disabled={busy} value={state.globalMode} onChange={v=>void save({mode:v==='auto'?'auto':'manual'})} data={[{value:'manual',label:tr('Ручной','Manual')},{value:'auto',label:tr('Авто','Auto')}]}/></Group>}
+        {state&&node&&eff&&<Group gap="sm" wrap="wrap"><Text size="sm">{tr('Для выбранной ноды:','Selected node:')}</Text><SegmentedControl size="xs" disabled={busy} value={eff.override} onChange={v=>void save({nodeUuid:node,mode:v==='auto'?'auto':v==='manual'?'manual':'inherit'})} data={[{value:'inherit',label:tr('Как для всех','Same as global')},{value:'manual',label:tr('Ручной','Manual')},{value:'auto',label:tr('Авто','Auto')}]}/><Badge variant="light" color={eff.mode==='auto'?'blue':'gray'}>{tr('Действует: ','Effective: ')}{eff.mode==='auto'?tr('Авто','Auto'):tr('Ручной','Manual')}</Badge></Group>}
+        {state&&node&&<Stack gap={4}>
+            <Text size="sm" fw={500}>{tr('Последняя автопопытка для ноды','Last auto attempt for this node')}</Text>
+            {last?<><Group gap="xs" wrap="wrap"><Badge color={statusColor(last.status)}>{statusText(last.status)}</Badge><Text size="xs" c="dimmed">{fmt(last.at)} · {triggerText(last.trigger)}</Text>{last.operationId&&<Text size="xs" c="dimmed">{tr('операция','operation')} {last.operationId.slice(0,12)}…</Text>}</Group>{last.reasons.length>0&&<Alert color={last.status==='intervention_required'?'orange':'red'}><Stack gap={2}>{last.reasons.map((m,i)=><Text key={i} size="xs">{m}</Text>)}</Stack></Alert>}</>:<Text size="xs" c="dimmed">{tr('Автопопыток ещё не было.','No auto attempts yet.')}</Text>}
+        </Stack>}
+    </Stack></Card>
+}
+
 
 export function TunnelsFeature(){
     const {i18n}=useTranslation();const ru=i18n.language.startsWith('ru');const tr=(r:string,e:string)=>ru?r:e
@@ -46,7 +75,7 @@ export function TunnelsFeature(){
 function TunnelWizard({type,onClose}:{type:TunnelType;onClose:()=>void}){
     const {i18n}=useTranslation();const ru=i18n.language.startsWith('ru');const tr=(r:string,e:string)=>ru?r:e
     const mobile=useMediaQuery('(max-width: 640px)');const query=useQueryClient()
-    const [catalog,setCatalog]=useState<Data|null>(null);const [available,setAvailable]=useState(false);const [fwAvailable,setFwAvailable]=useState(false);const [fwPlan,setFwPlan]=useState<Data|null>(null);const [fwConfirmed,setFwConfirmed]=useState(false);const [fwResult,setFwResult]=useState<Data|null>(null);const [lifeAvailable,setLifeAvailable]=useState(false);const [lifeCheck,setLifeCheck]=useState<Data|null>(null);const [lifePlan,setLifePlan]=useState<Data|null>(null);const [lifeConfirmed,setLifeConfirmed]=useState(false);const [lifeResult,setLifeResult]=useState<Data|null>(null)
+    const [catalog,setCatalog]=useState<Data|null>(null);const [available,setAvailable]=useState(false);const [fwAvailable,setFwAvailable]=useState(false);const [fwPlan,setFwPlan]=useState<Data|null>(null);const [fwConfirmed,setFwConfirmed]=useState(false);const [fwResult,setFwResult]=useState<Data|null>(null);const [lifeAvailable,setLifeAvailable]=useState(false);const [modeAvailable,setModeAvailable]=useState(false);const [lifeCheck,setLifeCheck]=useState<Data|null>(null);const [lifePlan,setLifePlan]=useState<Data|null>(null);const [lifeConfirmed,setLifeConfirmed]=useState(false);const [lifeResult,setLifeResult]=useState<Data|null>(null)
     const [node,setNode]=useState('');const [form,setForm]=useState<CascadeForm>(()=>({...blankCascade,mode:type==='direct'?'direct':'reverse'}))
     const [plan,setPlan]=useState<Data|null>(null);const [result,setResult]=useState<Data|null>(null)
     const [status,setStatus]=useState<Data|null>(null);const [busy,setBusy]=useState(true)
@@ -56,7 +85,7 @@ function TunnelWizard({type,onClose}:{type:TunnelType;onClose:()=>void}){
     const update=(patch:Partial<CascadeForm>)=>{setForm(f=>({...f,...patch}));clear()}
     async function refresh(signal?:AbortSignal){
         const caps=parseCapabilities(await run('capabilities',{},false,signal));const supported=tunnelReady(caps,type)
-        setAvailable(supported);setFwAvailable(type==='management'&&managementFirewallReady(caps));setLifeAvailable(type==='management'&&managementLifecycleReady(caps))
+        setAvailable(supported);setFwAvailable(type==='management'&&managementFirewallReady(caps));setLifeAvailable(type==='management'&&managementLifecycleReady(caps));setModeAvailable(type==='management'&&managementModeReady(caps))
         if(!supported){setCatalog(null);return}
         const r=await run(operation(type,'catalog'),{},false,signal)
         if(r.status!=='ok'){setCatalog(null);setError(safeLabel(r.message)||tr('Каталог недоступен.','Catalog unavailable.'));return}
@@ -163,6 +192,7 @@ function TunnelWizard({type,onClose}:{type:TunnelType;onClose:()=>void}){
                         <Group><Button disabled={busy||!fwConfirmed} color="teal" onClick={()=>void locked(async()=>{const pid=fwPlan.planId;setFwPlan(null);setFwConfirmed(false);const r=await run('tunnels.management.firewall.apply',{planId:pid},true);setFwResult(r);setStatus(await run(operation(type,'status'),{nodeUuid:node}))},true)}>{tr('Применить правку фаервола','Apply firewall fix')}</Button></Group>
                     </Stack></Card>}
                     {fwResult&&isJobId(fwResult.operationId)&&<Alert color={fwResult.status==='ok'?'green':'red'}><Group justify="space-between" wrap="wrap"><Text size="xs">{tr('Правка фаервола выполнена. Бэкап сохранён.','Firewall updated. Backup saved.')}</Text><Button size="xs" variant="light" color="orange" disabled={busy} onClick={()=>void locked(async()=>{const r=await run('tunnels.management.firewall.rollback',{operationId:fwResult.operationId},true);setFwResult(r);setStatus(await run(operation(type,'status'),{nodeUuid:node}))},true)}>{tr('Откатить фаервол','Rollback firewall')}</Button></Group></Alert>}
+                    {modeAvailable&&<ReserveModePanel node={node} tr={tr}/>}
                     {lifeAvailable&&<Card withBorder padding="sm"><Stack gap="xs">
                         <Group justify="space-between" wrap="wrap">
                             <Text fw={600} size="sm">{tr('Автоматизация резервного SSH-туннеля (per-node)','Reserve SSH tunnel automation (per-node)')}</Text>

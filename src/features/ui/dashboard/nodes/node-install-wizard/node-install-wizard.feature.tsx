@@ -9,6 +9,7 @@ import { executeMaintenance } from '@pages/dashboard/maintenance/maintenance.api
 import { asRecord, asRows, isJobId, resolveQueuedResult, safeLabel, type Action, type Data } from '@pages/dashboard/maintenance/maintenance.model'
 import { QueryKeys } from '@shared/api/hooks'
 import { SshEnrollmentFeature } from '../ssh-enrollment/ssh-enrollment.feature'
+import { ReserveAutoResult } from '../../tunnels/reserve-auto-result'
 
 const pause = (signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
     if (signal?.aborted) { reject(signal.reason); return }
@@ -141,6 +142,7 @@ export function NodeInstallWizardFeature({ nodeUuid, compact = false }: { nodeUu
                 </Alert>}
                 {(plan||unfinished.length>0)&&<Checkbox checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.currentTarget.checked)} label={unfinished.length?tr('Подтверждаю откат незавершённой операции','Confirm rollback of unfinished operation'):tr('Подтверждаю установку и указанные изменения','Confirm installation and listed changes')}/>}
                 {unfinished.map(p=><Alert key={safeLabel(p.id)} color="orange"><Stack gap="xs"><Text>{tr('Незавершённая установка','Unfinished installation')} · {safeLabel(p.stage)}</Text><Button color="orange" variant="light" disabled={!confirmed||busy} onClick={()=>void recover(p.id)}>{tr('Восстановить','Recover')}</Button></Stack></Alert>)}
+                {result?.reserveAuto!==undefined&&<ReserveAutoResult value={result?.reserveAuto} tr={tr}/>}
                 {result?.status==='ok'&&<Alert color="teal">{result.connected===true?tr('Нода подключена к панели.','Node connected to panel.'):tr('Операция завершена.','Operation finished.')}{result.hostUuid?tr(' Хост добавлен в выбранные сквады.',' Host added to selected squads.'):''}</Alert>}
                 {error&&<Alert color="red">{error}{result?.rollback==='complete'?tr(' Откат завершён.',' Rollback completed.'):result?.rollback==='manual_required'?tr(' Нужен ручной откат.',' Manual recovery needed.'):''}</Alert>}
                 {committed&&<Group><Loader size="sm"/><Text size="sm">{tr('Выполняется операция. Не открывайте повторную установку.','Operation running. Do not start it again.')}</Text></Group>}
