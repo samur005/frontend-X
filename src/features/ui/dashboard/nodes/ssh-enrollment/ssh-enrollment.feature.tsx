@@ -9,6 +9,7 @@ import { asRecord, resolveQueuedResult, safeLabel, type Action, type Data } from
 import classes from './ssh-enrollment.module.css'
 
 import { enrollmentPayload, fingerprintMatches, parseEnrollmentPreview, validCredential, validSshPort, type AuthMethod, type EnrollmentPreview } from './ssh-enrollment.model'
+import { ReserveAutoResult } from '../../tunnels/reserve-auto-result'
 const wait = (signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
     if (signal?.aborted) { reject(signal.reason); return }
     const stop = () => { clearTimeout(timer); signal?.removeEventListener('abort', stop); reject(signal?.reason) }
@@ -130,6 +131,7 @@ export function SshEnrollmentFeature({ nodeUuid, nodeName, onVerified }: Props) 
                 <Alert color="blue">{tr('Одноразовый доступ root: панель создаёт отдельный ключ и сохраняет его на сервере панели. Ключ работает только с IP панели. Маршруты, порты и настройки ноды не меняются.', 'One-time root access: the panel creates a dedicated key stored on the panel host. It is restricted to that host’s source IP. Node routes, ports, and settings remain unchanged.')}</Alert>
                 {typeof result.resolvedIpv4 === 'string' && <Group><Text size="sm">{tr('IP ноды','Node IP')}:</Text><Code>{safeLabel(result.resolvedIpv4)}</Code><Badge color={verified?'green':'gray'}>{verified?tr('SSH проверен','SSH verified'):result.enrolled===true?tr('Цель сохранена','Target saved'):tr('Не подключено','Not enrolled')}</Badge></Group>}
                 {mode === 'reading' && <Group><Loader size="sm"/><Text size="sm">{tr('Проверка…','Checking…')}</Text></Group>}
+                {result.reserveAuto!==undefined&&<ReserveAutoResult value={result.reserveAuto} tr={tr}/>}
                 {verified && <Alert color="green">{tr('SSH root проверен. Нода доступна для создания мостов. Повторно вводить пароль или ключ не нужно.', 'Root SSH verified. This node is ready for bridge creation. No need to enter the password or key again.')}</Alert>}
                 {result.enrolled === true && !verified && <Alert color="orange">{tr('Цель существует, но не проверена. Существующий ключ не заменяется автоматически; исправьте его через rr.', 'Existing target not verified. Its key is never replaced automatically; correct it through rr.')}</Alert>}
                 {result.enrolled !== true && result.status !== 'unknown' && <>
