@@ -167,7 +167,7 @@ export function BridgeWizardFeature({ opened, onClose }: { nodes: Node[] | undef
             const response = await run('bridge.remove.apply', { planId: pid }, true)
             const parsed = parseRemoveResult(response)
             if (parsed) setRemoveResult(parsed)
-            if (response.status !== 'ok') setError(safeLabel(response.message) || tr('Удаление моста завершено не полностью.', 'Bridge removal did not complete cleanly.'))
+            if (response.status !== 'ok' && !(parsed && response.status === 'intervention_required')) setError(safeLabel(response.message) || tr('Удаление моста завершено не полностью.', 'Bridge removal did not complete cleanly.'))
             await invalidate(); await refresh()
         } catch { setError(tr('Не удалось подтвердить удаление моста. Проверьте журнал.', 'Bridge removal could not be verified. Review the journal.')) }
         finally { setState('idle'); guard.current = false }
