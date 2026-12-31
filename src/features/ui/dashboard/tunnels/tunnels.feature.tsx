@@ -8,7 +8,7 @@ import { executeMaintenance } from '@pages/dashboard/maintenance/maintenance.api
 import { asRecord, asRows, isJobId, parseCapabilities, resolveQueuedResult, safeLabel, type Action, type Data } from '@pages/dashboard/maintenance/maintenance.model'
 import { QueryKeys } from '@shared/api/hooks'
 import { SshEnrollmentFeature } from '../nodes/ssh-enrollment/ssh-enrollment.feature'
-import { blankCascade, cascadePayload, cascadePending, cascadeStatus, catalogOptions, managementDiagnostics, managementFirewallReady, planValid, tunnelReady, type CascadeForm, type TunnelType } from './tunnels.model'
+import { blankCascade, cascadePayload, cascadePending, cascadeStatus, catalogOptions, managementDiagnostics, managementFirewallReady, managementLifecycleCheck, managementLifecycleReady, planValid, tunnelReady, type CascadeForm, type TunnelType } from './tunnels.model'
 
 const wait=(signal?:AbortSignal)=>new Promise<void>((resolve,reject)=>{
     if(signal?.aborted){reject(signal.reason);return}
@@ -46,17 +46,17 @@ export function TunnelsFeature(){
 function TunnelWizard({type,onClose}:{type:TunnelType;onClose:()=>void}){
     const {i18n}=useTranslation();const ru=i18n.language.startsWith('ru');const tr=(r:string,e:string)=>ru?r:e
     const mobile=useMediaQuery('(max-width: 640px)');const query=useQueryClient()
-    const [catalog,setCatalog]=useState<Data|null>(null);const [available,setAvailable]=useState(false);const [fwAvailable,setFwAvailable]=useState(false);const [fwPlan,setFwPlan]=useState<Data|null>(null);const [fwConfirmed,setFwConfirmed]=useState(false);const [fwResult,setFwResult]=useState<Data|null>(null)
+    const [catalog,setCatalog]=useState<Data|null>(null);const [available,setAvailable]=useState(false);const [fwAvailable,setFwAvailable]=useState(false);const [fwPlan,setFwPlan]=useState<Data|null>(null);const [fwConfirmed,setFwConfirmed]=useState(false);const [fwResult,setFwResult]=useState<Data|null>(null);const [lifeAvailable,setLifeAvailable]=useState(false);const [lifeCheck,setLifeCheck]=useState<Data|null>(null);const [lifePlan,setLifePlan]=useState<Data|null>(null);const [lifeConfirmed,setLifeConfirmed]=useState(false);const [lifeResult,setLifeResult]=useState<Data|null>(null)
     const [node,setNode]=useState('');const [form,setForm]=useState<CascadeForm>(()=>({...blankCascade,mode:type==='direct'?'direct':'reverse'}))
     const [plan,setPlan]=useState<Data|null>(null);const [result,setResult]=useState<Data|null>(null)
     const [status,setStatus]=useState<Data|null>(null);const [busy,setBusy]=useState(true)
     const [mutating,setMutating]=useState(false);const [error,setError]=useState('');const [confirmed,setConfirmed]=useState(false)
     const [uncertain,setUncertain]=useState(false);const lock=useRef(false);const controller=useRef<AbortController|null>(null)
-    const clear=()=>{setPlan(null);setResult(null);setStatus(null);setConfirmed(false);setFwPlan(null);setFwConfirmed(false);setFwResult(null);setError('')}
+    const clear=()=>{setPlan(null);setResult(null);setStatus(null);setConfirmed(false);setFwPlan(null);setFwConfirmed(false);setFwResult(null);setLifeCheck(null);setLifePlan(null);setLifeConfirmed(false);setLifeResult(null);setError('')}
     const update=(patch:Partial<CascadeForm>)=>{setForm(f=>({...f,...patch}));clear()}
     async function refresh(signal?:AbortSignal){
         const caps=parseCapabilities(await run('capabilities',{},false,signal));const supported=tunnelReady(caps,type)
-        setAvailable(supported);setFwAvailable(type==='management'&&managementFirewallReady(caps))
+        setAvailable(supported);setFwAvailable(type==='management'&&managementFirewallReady(caps));setLifeAvailable(type==='management'&&managementLifecycleReady(caps))
         if(!supported){setCatalog(null);return}
         const r=await run(operation(type,'catalog'),{},false,signal)
         if(r.status!=='ok'){setCatalog(null);setError(safeLabel(r.message)||tr('Каталог недоступен.','Catalog unavailable.'));return}
@@ -80,6 +80,7 @@ function TunnelWizard({type,onClose}:{type:TunnelType;onClose:()=>void}){
     const pending=cascade?cascadePending(catalog?.pendingOperations):asRows(catalog?.pendingOperations)
     const check=cascadeStatus(status)
     const mgmtDiag=type==='management'&&status&&status.nodeUuid===node?managementDiagnostics(status):null
+    const mgmtLife=type==='management'&&lifeCheck&&lifeCheck.nodeUuid===node?managementLifecycleCheck(lifeCheck):null
     const managed=asRows(catalog?.managedCascades)
     const nodes=asRows(catalog?.nodes)
     const options=catalogOptions(nodes)
@@ -162,6 +163,47 @@ function TunnelWizard({type,onClose}:{type:TunnelType;onClose:()=>void}){
                         <Group><Button disabled={busy||!fwConfirmed} color="teal" onClick={()=>void locked(async()=>{const pid=fwPlan.planId;setFwPlan(null);setFwConfirmed(false);const r=await run('tunnels.management.firewall.apply',{planId:pid},true);setFwResult(r);setStatus(await run(operation(type,'status'),{nodeUuid:node}))},true)}>{tr('Применить правку фаервола','Apply firewall fix')}</Button></Group>
                     </Stack></Card>}
                     {fwResult&&isJobId(fwResult.operationId)&&<Alert color={fwResult.status==='ok'?'green':'red'}><Group justify="space-between" wrap="wrap"><Text size="xs">{tr('Правка фаервола выполнена. Бэкап сохранён.','Firewall updated. Backup saved.')}</Text><Button size="xs" variant="light" color="orange" disabled={busy} onClick={()=>void locked(async()=>{const r=await run('tunnels.management.firewall.rollback',{operationId:fwResult.operationId},true);setFwResult(r);setStatus(await run(operation(type,'status'),{nodeUuid:node}))},true)}>{tr('Откатить фаервол','Rollback firewall')}</Button></Group></Alert>}
+                    {lifeAvailable&&<Card withBorder padding="sm"><Stack gap="xs">
+                        <Group justify="space-between" wrap="wrap">
+                            <Text fw={600} size="sm">{tr('Автоматизация резервного SSH-туннеля (per-node)','Reserve SSH tunnel automation (per-node)')}</Text>
+                            {mgmtLife&&<Badge color={mgmtLife.lifecycleState==='enabled'?'green':mgmtLife.lifecycleState==='disabled'?'gray':mgmtLife.lifecycleState==='partial'?'orange':'blue'}>
+                                {mgmtLife.lifecycleState==='enabled'?tr('Включён','Enabled'):mgmtLife.lifecycleState==='disabled'?tr('Отключён','Disabled'):mgmtLife.lifecycleState==='partial'?tr('Частично настроен','Partial'):tr('Не настроен','Not configured')}
+                            </Badge>}
+                        </Group>
+                        <Group gap="xs" wrap="wrap">
+                            <Button size="xs" variant="light" disabled={busy} onClick={()=>void locked(async()=>{const r=await run('tunnels.management.check',{nodeUuid:node});if(r.status==='ok')setLifeCheck(r);else setError(safeLabel(r.message)||tr('Проверка не удалась.','Check failed.'))})}>{tr('Проверить','Check')}</Button>
+                            <Button size="xs" variant="light" color="green" disabled={busy||uncertain} onClick={()=>void locked(async()=>{setLifePlan(null);setLifeConfirmed(false);const r=await run('tunnels.management.enable.plan',{nodeUuid:node});if(r.status==='ok')setLifePlan(r);else setError(safeLabel(r.message)||tr('Не удалось составить план включения.','Failed to plan enable.'))})}>{tr('Включить','Enable')}</Button>
+                            <Button size="xs" variant="light" color="orange" disabled={busy||uncertain} onClick={()=>void locked(async()=>{setLifePlan(null);setLifeConfirmed(false);const r=await run('tunnels.management.disable.plan',{nodeUuid:node});if(r.status==='ok')setLifePlan(r);else setError(safeLabel(r.message)||tr('Не удалось составить план отключения.','Failed to plan disable.'))})}>{tr('Отключить','Disable')}</Button>
+                            <Button size="xs" variant="light" color="red" disabled={busy||uncertain} onClick={()=>void locked(async()=>{setLifePlan(null);setLifeConfirmed(false);const r=await run('tunnels.management.delete.plan',{nodeUuid:node});if(r.status==='ok')setLifePlan(r);else setError(safeLabel(r.message)||tr('Не удалось составить план удаления.','Failed to plan delete.'))})}>{tr('Удалить','Delete')}</Button>
+                            {((lifeResult&&isJobId(lifeResult.operationId))||mgmtLife?.lastOperationId)&&<Button size="xs" variant="outline" color="orange" disabled={busy||uncertain} onClick={()=>{const opId=String((lifeResult&&isJobId(lifeResult.operationId)?lifeResult.operationId:mgmtLife?.lastOperationId)||'');modals.openConfirmModal({title:tr('Откатить операцию резервного туннеля?','Rollback reserve tunnel operation?'),children:<Text size="sm">{tr('Восстановить authorized_keys, правила фаервола и юнит из резервной копии операции ','Restore authorized_keys, firewall rules, and unit from backup for operation ')}{opId.slice(0,12)}…</Text>,labels:{confirm:tr('Откатить','Rollback'),cancel:tr('Отмена','Cancel')},onConfirm:()=>void locked(async()=>{const r=await run('tunnels.management.rollback',{operationId:opId},true);setLifeResult(r);const c=await run('tunnels.management.check',{nodeUuid:node});if(c.status==='ok')setLifeCheck(c)},true)})}}>{tr('Откат','Rollback')}</Button>}
+                        </Group>
+                        {mgmtLife&&<Stack gap={6}>
+                            <Group gap="xs" wrap="wrap">
+                                <Badge color={mgmtLife.enrolled?'green':'red'}>{tr('SSH-ключ','SSH enrolled')}: {mgmtLife.enrolled?'OK':'NO'}</Badge>
+                                <Badge color={mgmtLife.sshReachable?'green':'red'}>SSH: {mgmtLife.sshReachable?'OK':'FAIL'}</Badge>
+                                <Badge color={mgmtLife.keyOptionsOk?'green':'red'}>{tr('Опции permitopen','Key permitopen')}: {mgmtLife.keyOptionsOk?'OK':'NO'}</Badge>
+                                <Badge color={mgmtLife.firewallRulesOk?'green':'red'}>{tr('Фаервол 2222','Firewall 2222')}: {mgmtLife.firewallRulesOk?'OK':'NO'}</Badge>
+                                <Badge color={mgmtLife.persistentUnitInstalled?'green':'red'}>{tr('Юнит установлен','Unit installed')}: {mgmtLife.persistentUnitInstalled?'OK':'NO'}</Badge>
+                                <Badge color={mgmtLife.persistentUnitEnabled?'green':'red'}>{tr('Автозапуск юнита','Unit enabled')}: {mgmtLife.persistentUnitEnabled?'OK':'NO'}</Badge>
+                                <Badge color={mgmtLife.tunnelForwardOk?'green':'red'}>{tr('Проброс 127.0.0.1','Tunnel forward')}: {mgmtLife.tunnelForwardOk?'OK':'FAIL'}</Badge>
+                                <Badge color={mgmtLife.nodeConnectedInPanel?'green':'red'}>{tr('Нода в панели','Node connected')}: {mgmtLife.nodeConnectedInPanel?'OK':'OFF'}</Badge>
+                            </Group>
+                            {mgmtLife.foreignRules.length>0&&<Alert color="red"><Text size="xs">{tr('Посторонние правила фаервола: ','Foreign firewall rules: ')}{mgmtLife.foreignRules.join('; ')}</Text></Alert>}
+                            {mgmtLife.reasons.length>0&&<Alert color="yellow"><Stack gap={2}>{mgmtLife.reasons.map((msg,i)=><Text key={i} size="xs">{msg}</Text>)}</Stack></Alert>}
+                        </Stack>}
+                        {lifePlan&&isJobId(lifePlan.planId)&&<Card withBorder padding="xs"><Stack gap="xs">
+                            <Text fw={600} size="xs">{tr('План операции','Operation plan')}: {safeLabel(lifePlan.action)}</Text>
+                            {Array.isArray(lifePlan.plannedActions)&&lifePlan.plannedActions.map((a,i)=><Text key={i} size="xs">• {safeLabel(a)}</Text>)}
+                            {Array.isArray(lifePlan.reasons)&&lifePlan.reasons.length>0&&<Alert color="red"><Stack gap={2}>{(lifePlan.reasons as string[]).map((msg,i)=><Text key={i} size="xs">{msg}</Text>)}</Stack></Alert>}
+                            {lifePlan.safeToApply===true&&<>
+                                <Checkbox checked={lifeConfirmed} disabled={busy} onChange={e=>setLifeConfirmed(e.currentTarget.checked)} label={tr('Подтверждаю применение операции на ноде с созданием бэкапа и возможностью отката','I confirm applying this operation on the node with backup and rollback')}/>
+                                <Group><Button size="xs" color={lifePlan.action==='delete'?'red':lifePlan.action==='disable'?'orange':'green'} disabled={busy||!lifeConfirmed} onClick={()=>{const act=String(lifePlan.action);const pid=String(lifePlan.planId);modals.openConfirmModal({title:tr('Подтвердить операцию?','Confirm operation?'),children:<Text size="sm">{tr('Применить план ','Apply plan ')}{act} ({pid.slice(0,12)}…)?</Text>,labels:{confirm:tr('Применить','Apply'),cancel:tr('Отмена','Cancel')},onConfirm:()=>void locked(async()=>{setLifePlan(null);setLifeConfirmed(false);const applyAction=(act==='enable'?'tunnels.management.enable.apply':act==='disable'?'tunnels.management.disable.apply':'tunnels.management.delete.apply') as 'tunnels.management.enable.apply'|'tunnels.management.disable.apply'|'tunnels.management.delete.apply';const r=await run(applyAction,{planId:pid},true);setLifeResult(r);if(r.status!=='ok')setError(safeLabel(r.message)||tr('Операция не выполнена.','Operation failed.'));const c=await run('tunnels.management.check',{nodeUuid:node});if(c.status==='ok')setLifeCheck(c)},true)})}}>{tr('Применить','Apply')}</Button><Button size="xs" variant="subtle" onClick={()=>{setLifePlan(null);setLifeConfirmed(false)}}>{tr('Отмена','Cancel')}</Button></Group>
+                            </>}
+                        </Stack></Card>}
+                        {lifeResult&&<Alert color={lifeResult.status==='ok'?'green':'red'}>
+                            <Text size="xs">{lifeResult.status==='ok'?tr('Операция выполнена','Operation succeeded'):tr('Ошибка операции','Operation failed')}{safeLabel(lifeResult.action)?' ('+safeLabel(lifeResult.action)+')':''}{isJobId(lifeResult.operationId)?' · op='+String(lifeResult.operationId).slice(0,12)+'…':''}{safeLabel(lifeResult.backupDir)?' · backup='+safeLabel(lifeResult.backupDir):''} {safeLabel(lifeResult.message)}</Text>
+                        </Alert>}
+                    </Stack></Card>}
                     </>}
                 </>:<>
                     <Select searchable label={tr('Входная нода','Entry node')} value={form.entryUuid||null} data={options.filter(n=>n.value!==form.exitUuid&&asRows(nodes.find(r=>r.uuid===n.value)?.sources).length>0)} disabled={blocked} onChange={v=>{const chosen=nodes.find(n=>n.uuid===v);const sources=asRows(chosen?.sources);update({entryUuid:v||'',sourceHostUuid:direct&&sources.length&&typeof sources[0].uuid==='string'?sources[0].uuid:'',...(direct&&typeof chosen?.suggestedClientPort==='number'?{clientPort:chosen.suggestedClientPort}:{}),...(direct&&v&&exit?{remark:`${safeLabel(chosen?.name)} → ${safeLabel(exit.name)}`.slice(0,100)}:{})})}}/>
