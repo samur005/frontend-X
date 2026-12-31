@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import {
     managementDiagnostics,
+    managementLifecycleActions,
+    managementLifecycleCheck,
+    managementLifecycleReady,
     managementFirewallActions,
     managementFirewallReady,
     planValid,
@@ -67,4 +70,57 @@ test('tunnels.feature.tsx exposes Russian+English diagnostics, firewall reconcil
     assert.match(src, /tunnels\.management\.firewall\.rollback/)
     assert.match(src, /AllowTcpForwarding/)
     assert.match(src, /mTLS/)
+})
+
+test('managementLifecycleReady requires all 8 lifecycle automation actions', () => {
+    const caps = new Set([...managementLifecycleActions])
+    assert.equal(managementLifecycleReady(caps), true)
+    caps.delete('tunnels.management.rollback')
+    assert.equal(managementLifecycleReady(caps), false)
+})
+
+test('managementLifecycleCheck parses 8 checks, foreign rules, and operation id safely', () => {
+    const opId = 'c'.repeat(32)
+    const parsed = managementLifecycleCheck({
+        lifecycleState: 'enabled',
+        allPassed: true,
+        checks: {
+            enrolled: true,
+            sshReachable: true,
+            keyOptionsOk: true,
+            firewallRulesOk: true,
+            persistentUnitInstalled: true,
+            persistentUnitEnabled: true,
+            tunnelForwardOk: true,
+            nodeConnectedInPanel: true,
+        },
+        foreignRules: [],
+        lastOperationId: opId,
+        rollbackAvailable: true,
+        reasons: [],
+    })
+    assert.equal(parsed.lifecycleState, 'enabled')
+    assert.equal(parsed.allPassed, true)
+    assert.equal(parsed.keyOptionsOk, true)
+    assert.equal(parsed.persistentUnitEnabled, true)
+    assert.equal(parsed.tunnelForwardOk, true)
+    assert.equal(parsed.lastOperationId, opId)
+    assert.equal(parsed.rollbackAvailable, true)
+})
+
+test('tunnels.feature.tsx exposes per-node enable/disable/delete/check/rollback controls with confirm modals', () => {
+    const src = readFileSync(new URL('../src/features/ui/dashboard/tunnels/tunnels.feature.tsx', import.meta.url), 'utf8')
+    for (const action of [
+        'tunnels.management.check',
+        'tunnels.management.enable.plan',
+        'tunnels.management.enable.apply',
+        'tunnels.management.disable.plan',
+        'tunnels.management.disable.apply',
+        'tunnels.management.delete.plan',
+        'tunnels.management.delete.apply',
+        'tunnels.management.rollback',
+    ]) {
+        assert.match(src, new RegExp(action.replace(/\./g, '\.')))
+    }
+    assert.match(src, /openConfirmModal/)
 })

@@ -13,6 +13,17 @@ export const validPort = (port: unknown): port is number => typeof port === 'num
 export const managementFirewallActions = ['tunnels.management.firewall.plan', 'tunnels.management.firewall.apply', 'tunnels.management.firewall.rollback'] as const
 export const tunnelReady = (capabilities: Set<string>, type: TunnelType) => tunnelActions[type].every(action => capabilities.has(action))
 export const managementFirewallReady = (capabilities: Set<string>) => managementFirewallActions.every(action => capabilities.has(action))
+export const managementLifecycleActions = [
+    'tunnels.management.check',
+    'tunnels.management.enable.plan',
+    'tunnels.management.enable.apply',
+    'tunnels.management.disable.plan',
+    'tunnels.management.disable.apply',
+    'tunnels.management.delete.plan',
+    'tunnels.management.delete.apply',
+    'tunnels.management.rollback',
+] as const
+export const managementLifecycleReady = (capabilities: Set<string>) => managementLifecycleActions.every(action => capabilities.has(action))
 export const catalogOptions = (value: unknown) => asRows(value).filter(n => validNodeId(n.uuid) && !!safeLabel(n.name)).map(n => ({value: String(n.uuid), label: safeLabel(n.name)}))
 export function planValid(value: unknown, type: TunnelType = 'cascade'): boolean {
     const result = asRecord(value)
@@ -81,5 +92,28 @@ export function cascadeStatus(value:unknown){
         tunnelHealthy:typeof r.tunnelHealthy==='boolean'?r.tunnelHealthy:null,
         hostPublished:typeof r.hostPublished==='boolean'?r.hostPublished:null,
         listenerOnly:r.checkScope==='listener_service_only',
+    }
+}
+
+export function managementLifecycleCheck(value: unknown) {
+    const r = asRecord(value)
+    const c = asRecord(r.checks)
+    const boolOrNull = (v: unknown) => typeof v === 'boolean' ? v : null
+    const strList = (v: unknown) => Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length > 0) : []
+    return {
+        lifecycleState: safeLabel(r.lifecycleState) || 'not_configured',
+        allPassed: r.allPassed === true,
+        enrolled: boolOrNull(c.enrolled),
+        sshReachable: boolOrNull(c.sshReachable),
+        keyOptionsOk: boolOrNull(c.keyOptionsOk),
+        firewallRulesOk: boolOrNull(c.firewallRulesOk),
+        persistentUnitInstalled: boolOrNull(c.persistentUnitInstalled),
+        persistentUnitEnabled: boolOrNull(c.persistentUnitEnabled),
+        tunnelForwardOk: boolOrNull(c.tunnelForwardOk),
+        nodeConnectedInPanel: boolOrNull(c.nodeConnectedInPanel),
+        foreignRules: strList(r.foreignRules),
+        lastOperationId: isJobId(r.lastOperationId) ? String(r.lastOperationId) : '',
+        rollbackAvailable: r.rollbackAvailable === true,
+        reasons: strList(r.reasons),
     }
 }
