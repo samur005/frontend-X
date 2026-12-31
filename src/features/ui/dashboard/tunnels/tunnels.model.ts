@@ -35,7 +35,7 @@ export function catalogContains(catalog: Data, nodeUuid: string): boolean {
 export type CascadeForm = {
     entryUuid: string; exitUuid: string; sourceHostUuid: string; clientPort: number | string;
     bridgePort: number | string; sshPort: number | string; tunnelPort: number | string;
-    mode: 'reverse' | 'direct'; exitSourceHostUuid?: string; remark: string; squadUuids: string[]
+    mode: 'reverse' | 'direct'; exitSourceHostUuid?: string; jumpUuid?: string | null; remark: string; squadUuids: string[]
 }
 export const blankCascade: CascadeForm = {entryUuid:'',exitUuid:'',sourceHostUuid:'',clientPort:8444,bridgePort:20080,sshPort:22222,tunnelPort:20081,mode:'reverse',remark:'',squadUuids:[]}
 export function cascadePayload(form: CascadeForm, catalog: Data): Data | null {
@@ -49,8 +49,13 @@ export function cascadePayload(form: CascadeForm, catalog: Data): Data | null {
     if (!ports.every(validPort)||(!direct&&new Set(ports).size!==4))return null
     if ((!direct&&form.mode!=='reverse')||!form.remark.trim()||form.remark.length>100||/[\u0000-\u001f\u007f]/.test(form.remark))return null
     if (!form.squadUuids.length||form.squadUuids.length>32||new Set(form.squadUuids).size!==form.squadUuids.length||!form.squadUuids.every(id=>validNodeId(id)&&asRows(catalog.squads).some(s=>s.uuid===id)))return null
-    if(direct){const {sshPort:_,tunnelPort:__,...rest}=form;return {...rest,remark:form.remark.trim()}}
-    const {exitSourceHostUuid:_,...rest}=form;return {...rest,remark:form.remark.trim()}
+    if(direct){const {sshPort:_,tunnelPort:__,jumpUuid:___,...rest}=form;return {...rest,remark:form.remark.trim()}}
+    const jump = form.jumpUuid ?? null
+    if (jump !== null) {
+        if (jump !== 'panel' && (!validNodeId(jump) || jump === form.entryUuid || jump === form.exitUuid)) return null
+    }
+    const {exitSourceHostUuid:_,jumpUuid:__,...rest}=form
+    return jump !== null ? {...rest,jumpUuid:jump,remark:form.remark.trim()} : {...rest,remark:form.remark.trim()}
 }
 
 /** The host journal's public schema is operationId, never its on-disk id. */
@@ -238,5 +243,68 @@ export function parseRemoveResult(value: unknown): CascadeRemoveResult | null {
             portsClosed: v.portsClosed === true,
             allClean: v.allClean === true,
         },
+    }
+}
+
+export const cascadeJumpActions = ['tunnels.cascade.jump.plan', 'tunnels.cascade.jump.apply'] as const
+export const cascadeJumpReady = (capabilities: Set<string>) => cascadeJumpActions.every(action => capabilities.has(action))
+
+export function jumpSelectOptions(catalog: Data, entryUuid: string, exitUuid: string): { value: string; label: string }[] {
+    const raw = Array.isArray(catalog.jumpOptions) ? asRows(catalog.jumpOptions) : asRows(catalog.nodes)
+    const out: { value: string; label: string }[] = []
+    for (const row of raw) {
+        const val = typeof row.uuid === 'string' ? row.uuid : ''
+        if (!val || val === entryUuid || val === exitUuid) continue
+        if (val !== 'panel' && !validNodeId(val)) continue
+        const name = safeLabel(row.name)
+        if (!name) continue
+        const addr = safeLabel(row.address)
+        out.push({ value: val, label: addr && addr !== 'panel' ? name + ' (' + addr + ')' : name })
+    }
+    return out
+}
+
+export type PreflightHop = { key: 'directExitToEntry' | 'panelToJump' | 'exitToJump' | 'jumpToEntry' | 'endToEndHandshake'; ok: boolean; detail: string }
+const HOP_KEYS = ['directExitToEntry', 'panelToJump', 'exitToJump', 'jumpToEntry', 'endToEndHandshake'] as const
+export function parsePreflightHops(value: unknown): PreflightHop[] {
+    const r = asRecord(value)
+    const out: PreflightHop[] = []
+    for (const key of HOP_KEYS) {
+        const item = r[key]
+        if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+        const rec = asRecord(item)
+        if (typeof rec.ok !== 'boolean') continue
+        out.push({ key, ok: rec.ok, detail: safeLabel(rec.detail) })
+    }
+    return out
+}
+
+export type CascadeJumpPlan = {
+    planId: string
+    operationId: string
+    remark: string
+    currentJump: { uuid: string; name: string; address: string } | null
+    newJump: { uuid: string; name: string; address: string } | null
+    preflight: PreflightHop[]
+    steps: string[]
+}
+function parseJumpRef(value: unknown): { uuid: string; name: string; address: string } | null {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+    const r = asRecord(value)
+    const u = typeof r.uuid === 'string' ? r.uuid : ''
+    if (!u) return null
+    return { uuid: u, name: safeLabel(r.name), address: safeLabel(r.address) }
+}
+export function parseJumpPlan(value: unknown): CascadeJumpPlan | null {
+    const r = asRecord(value)
+    if (r.status !== 'ok' || !isJobId(r.planId) || !isJobId(r.operationId)) return null
+    return {
+        planId: String(r.planId),
+        operationId: String(r.operationId),
+        remark: safeLabel(r.remark),
+        currentJump: parseJumpRef(r.currentJump),
+        newJump: parseJumpRef(r.newJump),
+        preflight: parsePreflightHops(r.preflight),
+        steps: Array.isArray(r.steps) ? r.steps.map(safeLabel).filter(Boolean) : [],
     }
 }
