@@ -13,6 +13,7 @@ import { QueryKeys } from '@shared/api/hooks'
 import { SshEnrollmentFeature } from '../ssh-enrollment/ssh-enrollment.feature'
 
 import { isBridgeFormValid, bridgeJobId, type BridgeForm } from './bridge-wizard.model'
+import { bridgeRemoveReady, parseRemovePlan, parseRemoveResult, type CascadeRemovePlan, type CascadeRemoveResult } from '../../tunnels/tunnels.model'
 import classes from './bridge-wizard.module.css'
 
 type Node = GetNodesCommand.Response['response'][number]
