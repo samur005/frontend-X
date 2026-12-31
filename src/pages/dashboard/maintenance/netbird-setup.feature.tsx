@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { TbNetwork, TbPlugConnectedX, TbRefresh } from 'react-icons/tb'
 import { executeMaintenance } from './maintenance.api'
 import { asRecord, asRows, isJobId, parseJob, safeLabel, type Action, type Data } from './maintenance.model'
-import { NETBIRD_CLOUD, netbirdApplyPayload, netbirdDisconnectPayload, netbirdPlanId, netbirdPlanPayload } from './netbird-setup.model'
+import { NETBIRD_CLOUD, netbirdApplyPayload, netbirdDisconnectPayload, netbirdPlanId, netbirdPlanPayload, netbirdTokenSetPayload } from './netbird-setup.model'
 
 const wait = (signal: AbortSignal) => new Promise<void>((resolve, reject) => {
     const stop = () => { clearTimeout(timer); signal.removeEventListener('abort', stop); reject(new Error('aborted')) }
@@ -23,9 +23,10 @@ export function NetbirdSetupFeature({ supported, disabled }: { supported: Set<Ac
     const [keys, setKeys] = useState<Record<string, string>>({}), [confirmed, setConfirmed] = useState(false), [error, setError] = useState(''), [uncertain, setUncertain] = useState(false)
     const [jobId, setJobId] = useState<string | null>(null)
     const [disconnectOpen, setDisconnectOpen] = useState(false), [disconnectPurge, setDisconnectPurge] = useState(false), [disconnectConfirmed, setDisconnectConfirmed] = useState(false), [disconnectResult, setDisconnectResult] = useState<Data>({})
+    const [apiToken, setApiToken] = useState('')
     const lock = useRef(false), controller = useRef<AbortController | null>(null), alive = useRef(true)
     useEffect(() => { alive.current = true; return () => { alive.current = false; controller.current?.abort() } }, [])
-    const clearSecrets = () => { setKeys({}); setConfirmed(false) }
+    const clearSecrets = () => { setKeys({}); setApiToken(''); setConfirmed(false) }
 
     async function readExisting(id: string, signal: AbortSignal): Promise<unknown> {
         for (let i = 0; i < 600; i++) {
@@ -41,7 +42,7 @@ export function NetbirdSetupFeature({ supported, disabled }: { supported: Set<Ac
     async function request(action: Action, payload: Data = {}, confirm = false, signal: AbortSignal) {
         let initial: Data
         try { initial = asRecord(await executeMaintenance(action, payload, confirm, signal)) }
-        finally { if (action === 'netbird.setup.apply') delete payload.setupKeys }
+        finally { if (action === 'netbird.setup.apply') delete payload.setupKeys; if (action === 'netbird.setup.token.set') delete payload.token }
         if (!isJobId(initial.jobId)) return initial
         if (action === 'netbird.setup.apply' && alive.current) setJobId(initial.jobId)
         return asRecord(await readExisting(initial.jobId, signal))
@@ -67,7 +68,8 @@ export function NetbirdSetupFeature({ supported, disabled }: { supported: Set<Ac
     function resetPlan() { setPlan({}); setJobId(null); setUncertain(false); clearSecrets() }
     function refresh() { void guarded(async signal => { setCatalog(await request('netbird.setup.catalog', {}, false, signal)); void query.invalidateQueries({ queryKey: ['maintenance', 'status', 'netbird.status'] }) }) }
     function preview() { const p = netbirdPlanPayload(panel, nodes, join, origin, catalog); if (!p) return; clearSecrets(); setPlan({}); setJobId(null); setUncertain(false); void guarded(async signal => { setPlan(await request('netbird.setup.plan', p, false, signal)) }) }
-    function apply() { const payload = netbirdApplyPayload(supported, plan, keys); if (!payload || !confirmed) return; clearSecrets(); setUncertain(true); void guarded(async signal => { const res = await request('netbird.setup.apply', payload, true, signal); setPlan(res); setUncertain(false); setJobId(null); const c = await request('netbird.setup.catalog', {}, false, signal); setCatalog(c); void query.invalidateQueries({ queryKey: ['maintenance', 'status', 'netbird.status'] }) }, true) }
+    function saveToken(value: string) { const payload = netbirdTokenSetPayload(supported, value); if (!payload) return; setApiToken(''); void guarded(async signal => { await request('netbird.setup.token.set', payload, true, signal); setCatalog(await request('netbird.setup.catalog', {}, false, signal)) }, true) }
+    function apply() { const payload = netbirdApplyPayload(supported, plan, keys, Date.now() / 1000, catalog.tokenConfigured === true); if (!payload || !confirmed) return; clearSecrets(); setUncertain(true); void guarded(async signal => { const res = await request('netbird.setup.apply', payload, true, signal); setPlan(res); setUncertain(false); setJobId(null); const c = await request('netbird.setup.catalog', {}, false, signal); setCatalog(c); void query.invalidateQueries({ queryKey: ['maintenance', 'status', 'netbird.status'] }) }, true) }
     function inspect(id: unknown) { if (!netbirdPlanId(id)) return; void guarded(async signal => { const res = await request('netbird.setup.status', { planId: id }, false, signal); setPlan(res); setUncertain(res.state === 'applying'); void query.invalidateQueries({ queryKey: ['maintenance', 'status', 'netbird.status'] }) }) }
     function poll() { if (!jobId) return; void guarded(async signal => { setPlan(asRecord(await readExisting(jobId, signal))); setUncertain(false); setJobId(null); void query.invalidateQueries({ queryKey: ['maintenance', 'status', 'netbird.status'] }) }, true) }
     function recover(id: unknown) { if (!netbirdPlanId(id) || !supported.has('netbird.setup.recover')) return; void guarded(async signal => { setPlan(await request('netbird.setup.recover', { planId: id }, true, signal)); setUncertain(false); setJobId(null); void query.invalidateQueries({ queryKey: ['maintenance', 'status', 'netbird.status'] }) }, true) }
@@ -95,7 +97,8 @@ export function NetbirdSetupFeature({ supported, disabled }: { supported: Set<Ac
     const pending = Array.isArray(catalog.pendingOperations) ? catalog.pendingOperations.filter(netbirdPlanId) : []
     const recent = asRows(catalog.recentOperations).filter(v => netbirdPlanId(v.planId) && !pending.includes(String(v.planId)))
     const rows = asRows(plan.targets), result = asRows(plan.results), planReady = plan.state === 'planned' && !uncertain
-    const canApply = netbirdApplyPayload(supported, plan, keys) !== null && confirmed && !uncertain
+    const tokenConfigured = catalog.tokenConfigured === true
+    const canApply = netbirdApplyPayload(supported, plan, keys, Date.now() / 1000, tokenConfigured) !== null && confirmed && !uncertain
     const label = (state: unknown) => ({
         installed: l('Установлен', 'Installed'),
         connected: l('Подключён', 'Connected'),
@@ -118,6 +121,18 @@ export function NetbirdSetupFeature({ supported, disabled }: { supported: Set<Ac
                 {catalog.applyEnabled === false && <Alert color="orange">{l('Установка ещё не прошла проверку на реальном хосте. Можно подготовить план, но применение заблокировано.', 'Installation has not yet been qualified on a real host. Preview is available; apply is blocked.')}</Alert>}
                 {catalog.remoteInstallEnabled === false && <Alert color="yellow">{l('Установка через SSH на удалённых нодах ещё проверяется. Сейчас можно установить клиент только на сервере панели.', 'Remote SSH installation is still being qualified. Currently installation is available only on the panel host.')}</Alert>}
                 {!canJoinCloud && catalog.joinEnabled === false && <Alert color="yellow">{l('Автоматическое подключение ещё закрыто флагом релиза. Установка клиента выполняется отдельно, после неё подключение доступно через rr.', 'Automatic joining is currently gated off for release. Install the client separately, or use rr to join.')}</Alert>}
+                {supported.has('netbird.setup.token.set') && <Card withBorder padding="sm">
+                    <Group justify="space-between" mb={4}>
+                        <Text fw={600} size="sm">{l('API-токен NetBird Cloud (автоматические ключи)', 'NetBird Cloud API token (automatic keys)')}</Text>
+                        <Badge color={tokenConfigured ? 'green' : 'gray'}>{tokenConfigured ? l('Сохранён', 'Saved') : l('Не задан', 'Not set')}</Badge>
+                    </Group>
+                    <Text size="xs" c="dimmed" mb="xs">{l('Сохраняется один раз на сервере панели (0600). Позволяет подключать панель и ноды в один клик с автоматическим созданием и отзывом одноразовых ключей.', 'Stored once on the panel host (0600). Enables one-click joins with automatic one-off key creation and revocation.')}</Text>
+                    <Group align="flex-end" gap="xs">
+                        <PasswordInput style={{ flex: 1 }} size="xs" placeholder={l('Вставьте NetBird API-токен (nbp_...)', 'Paste NetBird API token (nbp_...)')} autoComplete="new-password" value={apiToken} disabled={busy || uncertain} onChange={e => setApiToken(e.currentTarget.value)} />
+                        <Button size="xs" disabled={busy || uncertain || !apiToken || !netbirdTokenSetPayload(supported, apiToken)} onClick={() => saveToken(apiToken)}>{l('Сохранить', 'Save')}</Button>
+                        {tokenConfigured && <Button size="xs" variant="light" color="red" disabled={busy || uncertain} onClick={() => saveToken('')}>{l('Удалить', 'Clear')}</Button>}
+                    </Group>
+                </Card>}
                 {Object.keys(panelState).length > 0 && <Card withBorder padding="sm">
                     <Group justify="space-between" mb={4}>
                         <Text fw={600} size="sm">{l('Текущее состояние панели', 'Current panel status')}</Text>
@@ -138,7 +153,7 @@ export function NetbirdSetupFeature({ supported, disabled }: { supported: Set<Ac
                 <Switch label={l('Подключить к NetBird Cloud', 'Join NetBird Cloud')} checked={join} disabled={busy || uncertain || !canJoinCloud} onChange={e => { setJoin(e.currentTarget.checked); setOrigin(NETBIRD_CLOUD); resetPlan() }} />
                 {join && <TextInput label={l('HTTPS-адрес управления NetBird', 'NetBird management HTTPS URL')} value={origin} onChange={e => { setOrigin(e.currentTarget.value); resetPlan() }} disabled={busy || uncertain || !canFixedOrigin} description={canFixedOrigin ? l('Облако NetBird (https://api.netbird.io) или self-hosted.', 'NetBird Cloud (https://api.netbird.io) or self-hosted.') : l('Официальный NetBird Cloud (https://api.netbird.io). Self-hosted fixed-origin пока закрыт отдельным гейтом.', 'Official NetBird Cloud (https://api.netbird.io). Self-hosted fixed-origin remains gated separately.')} />}
                 <Group><Button variant="light" leftSection={<TbRefresh />} disabled={busy} onClick={refresh}>{l('Обновить', 'Refresh')}</Button><Button loading={busy && !rows.length} disabled={uncertain || !!pending.length || !netbirdPlanPayload(panel, nodes, join, origin, catalog)} onClick={preview}>{l('Проверить и подготовить план', 'Check and preview')}</Button></Group>
-                {!!rows.length && <Stack gap="xs"><Text fw={600}>{l('План', 'Plan')}</Text>{rows.map(row => <Card key={String(row.target)} withBorder padding="sm"><Group justify="space-between"><Text fw={500}>{safeLabel(row.label)}</Text><Badge color="blue">{row.install === true ? l('Установить', 'Install') : l('Уже установлен', 'Already installed')}</Badge></Group><Text size="xs" c="dimmed">NetBird {safeLabel(row.packageVersion) || '—'}</Text>{planReady && plan.applyEnabled === true && row.needsKey === true && typeof row.target === 'string' && <PasswordInput mt="xs" label={l('Одноразовый setup-key NetBird Cloud', 'One-time NetBird Cloud setup key')} autoComplete="new-password" value={keys[row.target] || ''} onChange={e => { const v = e.currentTarget.value; const id = String(row.target); setKeys(old => ({ ...old, [id]: v })) }} />}</Card>)}</Stack>}
+                {!!rows.length && <Stack gap="xs"><Text fw={600}>{l('План', 'Plan')}</Text>{rows.map(row => <Card key={String(row.target)} withBorder padding="sm"><Group justify="space-between"><Text fw={500}>{safeLabel(row.label)}</Text><Badge color="blue">{row.install === true ? l('Установить', 'Install') : l('Уже установлен', 'Already installed')}</Badge></Group><Text size="xs" c="dimmed">NetBird {safeLabel(row.packageVersion) || '—'}</Text>{planReady && plan.applyEnabled === true && row.needsKey === true && typeof row.target === 'string' && (tokenConfigured ? <Text size="xs" c="green" mt="xs">{l('Одноразовый setup-key будет создан и отозван автоматически через API-токен.', 'One-time setup key will be created and revoked automatically via the API token.')}</Text> : <PasswordInput mt="xs" label={l('Одноразовый setup-key NetBird Cloud', 'One-time NetBird Cloud setup key')} autoComplete="new-password" value={keys[row.target] || ''} onChange={e => { const v = e.currentTarget.value; const id = String(row.target); setKeys(old => ({ ...old, [id]: v })) }} />)}</Card>)}</Stack>}
                 {planReady && plan.applyEnabled === true && <><Checkbox label={l('Подтверждаю выполнение только на выбранных серверах', 'Confirm execution only on selected servers')} checked={confirmed} onChange={e => setConfirmed(e.currentTarget.checked)} /><Button disabled={!canApply || busy} loading={busy} onClick={apply}>{l('Применить план', 'Apply plan')}</Button></>}
                 {uncertain && <Alert color="orange"><Stack gap="xs"><Text>{l('Запрос уже отправлен либо его результат неизвестен. Не отправляйте его повторно.', 'The request was sent or its result is unknown. Do not submit it again.')}</Text><Group>{jobId && <Button size="xs" disabled={busy} onClick={poll}>{l('Проверить задание', 'Check job')}</Button>}{netbirdPlanId(plan.planId) && <Button size="xs" disabled={busy} onClick={() => inspect(plan.planId)}>{l('Статус операции', 'Operation status')}</Button>}</Group></Stack></Alert>}
                 {!!result.length && <Stack gap="xs"><Text fw={600}>{l('Результаты', 'Results')}</Text>{result.map(row => <Card key={String(row.target)} withBorder padding="sm"><Text fw={600}>{safeLabel(row.label)}</Text><Text size="sm">{label(row.state)}</Text>{safeLabel(row.overlayAddress) && <Text size="xs">NetBird: {safeLabel(row.overlayAddress)}</Text>}<Text size="xs">{l('Прежние маршруты и DNS', 'Existing routes and DNS')}: {row.routeDnsPreserved === true ? l('сохранены', 'preserved') : l('не подтверждено', 'not confirmed')}</Text>{Object.keys(asRecord(row.paths)).length > 0 && <Text size="xs">{l('TCP: публичный / NetBird', 'TCP: public / NetBird')}: {safeLabel(asRecord(asRecord(row.paths).public).tcp) || '—'} / {safeLabel(asRecord(asRecord(row.paths).overlay).tcp) || '—'}</Text>}</Card>)}</Stack>}
