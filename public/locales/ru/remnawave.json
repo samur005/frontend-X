@@ -2773,7 +2773,8 @@
       "vless": "VLESS",
       "trojan": "Trojan",
       "shadowsocks": "Shadowsocks",
-      "hysteria": "Hysteria"
+      "hysteria": "Hysteria",
+      "cdn4g": "CDN xHTTP (полная настройка до подписки)"
     },
     "templates": {
       "vless-tcp-reality": "VLESS · TCP · Reality",
@@ -2788,7 +2789,8 @@
       "trojan-ws": "Trojan · WS",
       "shadowsocks-2022": "Shadowsocks 2022",
       "shadowsocks-classic": "Shadowsocks (классический)",
-      "hysteria2": "Hysteria 2"
+      "hysteria2": "Hysteria 2",
+      "cdn4g-mws": "CDN xHTTP"
     },
     "tls-paths": {
       "node-description": "Укажи пути, доступные Xray на всех нодах этого профиля. Если Xray в Docker, это пути внутри контейнера. Наличие файлов на нодах не проверяется.",
@@ -2841,7 +2843,8 @@
       "ss-method-required": "Для Shadowsocks нужен метод.",
       "ss2022-password-missing": "Для Shadowsocks 2022 нужен серверный ключ.",
       "ss2022-key-length": "Ключ Shadowsocks 2022 должен быть base64 ровно от 32 байт."
-    }
+    },
+    "cdn4g-subtitle": "Инбаунд + nginx origin + хост + сквады + проверка и удаление"
   },
   "node-resources": {
     "title": "Ресурсы",
