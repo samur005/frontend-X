@@ -98,7 +98,7 @@ export const isManualResult = (result: unknown) => asRecord(result).manualRequir
 export function parseJob(value: unknown): {state:'queued'|'running'|'succeeded'|'failed'; result?:unknown; error?:string} | null {
     const job=asRecord(value)
     if (job.state !== 'queued' && job.state !== 'running' && job.state !== 'succeeded' && job.state !== 'failed') return null
-    return { state: job.state, result: job.result, error: typeof job.error === 'string' ? job.error : undefined }
+    return typeof job.error === 'string' ? { state: job.state, result: job.result, error: job.error } : { state: job.state, result: job.result }
 }
 
 export function formatSize(value: unknown): string {
