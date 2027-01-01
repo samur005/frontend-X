@@ -64,6 +64,7 @@ import {
     validateInboundAgainstProfile,
     XHTTP_MODES
 } from '@shared/utils/xray-inbound'
+import { Cdn4gTemplatePanel } from './cdn4g-template.panel'
 import {
     getLetsEncryptFilePair,
     getProfileTlsFilePairs
@@ -134,6 +135,7 @@ export const AddInboundModal = NiceModal.create((props: IProps) => {
         return tags
     }, [profileConfig, otherProfileConfigs])
 
+    const [mode, setMode] = useState<'xray' | 'cdn4g'>('xray')
     const [templateId, setTemplateId] = useState<TInboundTemplateId>(INBOUND_TEMPLATES[0].id)
     const template =
         INBOUND_TEMPLATES.find((item) => item.id === templateId) ?? INBOUND_TEMPLATES[0]
@@ -149,6 +151,7 @@ export const AddInboundModal = NiceModal.create((props: IProps) => {
     const handleSelectTemplate = (id: TInboundTemplateId) => {
         const next = INBOUND_TEMPLATES.find((item) => item.id === id)
         if (!next) return
+        setMode('xray')
         setTemplateId(id)
         setValues((prev) => {
             const defaults = createDefaultFormValues(next, usedTags)
@@ -238,6 +241,7 @@ export const AddInboundModal = NiceModal.create((props: IProps) => {
     return (
         <CompoundModalShared
             buttons={
+                mode === 'xray' ? (
                 <Tooltip label={t('add-inbound-modal.add')}>
                     <ActionIcon
                         color="teal"
@@ -250,6 +254,7 @@ export const AddInboundModal = NiceModal.create((props: IProps) => {
                         <TbCheck size={20} />
                     </ActionIcon>
                 </Tooltip>
+                ) : null
             }
             modalProps={{ ...modalProps, size: 'xl' }}
             title={
@@ -285,7 +290,7 @@ export const AddInboundModal = NiceModal.create((props: IProps) => {
                                 <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }} spacing="xs">
                                     {INBOUND_TEMPLATES.filter((item) => item.group === group).map(
                                         (item) => {
-                                            const active = item.id === templateId
+                                            const active = mode === 'xray' && item.id === templateId
                                             return (
                                                 <UnstyledButton
                                                     key={item.id}
@@ -315,6 +320,36 @@ export const AddInboundModal = NiceModal.create((props: IProps) => {
                                 </SimpleGrid>
                             </div>
                         ))}
+                        <div>
+                            <Text c="dimmed" mb={4} size="xs" tt="uppercase">
+                                {t('add-inbound-modal.groups.cdn4g')}
+                            </Text>
+                            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+                                <UnstyledButton
+                                    onClick={() => setMode('cdn4g')}
+                                    style={{
+                                        border: `1px solid ${
+                                            mode === 'cdn4g'
+                                                ? 'var(--mantine-color-teal-6)'
+                                                : 'rgba(255, 255, 255, 0.08)'
+                                        }`,
+                                        borderRadius: 8,
+                                        padding: '8px 10px',
+                                        background:
+                                            mode === 'cdn4g'
+                                                ? 'rgba(32, 201, 151, 0.08)'
+                                                : 'rgba(255, 255, 255, 0.02)'
+                                    }}
+                                >
+                                    <Text fw={mode === 'cdn4g' ? 600 : 400} size="sm">
+                                        {t('add-inbound-modal.templates.cdn4g-mws')}
+                                    </Text>
+                                    <Text c="dimmed" size="xs">
+                                        {t('add-inbound-modal.cdn4g-subtitle')}
+                                    </Text>
+                                </UnstyledButton>
+                            </SimpleGrid>
+                        </div>
                     </Stack>
                     <Text c="dimmed" mt="xs" size="xs">
                         {t('add-inbound-modal.vmess-note')}
@@ -323,6 +358,18 @@ export const AddInboundModal = NiceModal.create((props: IProps) => {
 
                 <Divider />
 
+                {mode === 'cdn4g' ? (
+                    <Cdn4gTemplatePanel
+                        onMutated={() => {
+                            queryClient.invalidateQueries({
+                                queryKey: configProfilesQueryKeys._def
+                            })
+                        }}
+                        profileName={profile.name}
+                        profileUuid={profile.uuid}
+                    />
+                ) : (
+                <>
                 <Grid gap="sm">
                     <Grid.Col span={{ base: 12, sm: 8 }}>
                         <TextInput
@@ -680,6 +727,8 @@ export const AddInboundModal = NiceModal.create((props: IProps) => {
                         {t('add-inbound-modal.add')}
                     </Button>
                 </Group>
+                </>
+                )}
             </Stack>
         </CompoundModalShared>
     )

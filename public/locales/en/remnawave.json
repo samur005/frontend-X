@@ -2772,7 +2772,8 @@
       "vless": "VLESS",
       "trojan": "Trojan",
       "shadowsocks": "Shadowsocks",
-      "hysteria": "Hysteria"
+      "hysteria": "Hysteria",
+      "cdn4g": "4G / CDN (end-to-end to subscription)"
     },
     "templates": {
       "vless-tcp-reality": "VLESS · TCP · Reality",
@@ -2787,7 +2788,8 @@
       "trojan-ws": "Trojan · WS",
       "shadowsocks-2022": "Shadowsocks 2022",
       "shadowsocks-classic": "Shadowsocks (classic)",
-      "hysteria2": "Hysteria 2"
+      "hysteria2": "Hysteria 2",
+      "cdn4g-mws": "4G CDN (MWS XHTTP)"
     },
     "tls-paths": {
       "node-description": "Use paths visible to Xray on every node running this profile (inside the container if applicable). These suggestions do not check for files on the node.",
@@ -2840,7 +2842,8 @@
       "ss-method-required": "Shadowsocks requires a method.",
       "ss2022-password-missing": "Shadowsocks 2022 requires a server key.",
       "ss2022-key-length": "Shadowsocks 2022 key must be base64 of exactly 32 bytes."
-    }
+    },
+    "cdn4g-subtitle": "Inbound + nginx origin + host + squads + verify & delete"
   },
   "node-resources": {
     "title": "Resources",
