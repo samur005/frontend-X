@@ -95,10 +95,10 @@ export function automationPayload(row: Data, enabled: boolean): { name: Automati
 export const isValidRetention = (keep: unknown): keep is number => typeof keep === 'number' && Number.isInteger(keep) && keep >= 1 && keep <= 90
 export const isJobId = (id: unknown): id is string => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id)
 export const isManualResult = (result: unknown) => asRecord(result).manualRequired === true || asRecord(result).status === 'manual_required'
-export function parseJob(value: unknown): {state:'queued'|'running'|'succeeded'|'failed'; result?:unknown} | null {
+export function parseJob(value: unknown): {state:'queued'|'running'|'succeeded'|'failed'; result?:unknown; error?:string} | null {
     const job=asRecord(value)
     if (job.state !== 'queued' && job.state !== 'running' && job.state !== 'succeeded' && job.state !== 'failed') return null
-    return { state: job.state, result: job.result }
+    return { state: job.state, result: job.result, error: typeof job.error === 'string' ? job.error : undefined }
 }
 
 export function formatSize(value: unknown): string {
@@ -126,7 +126,7 @@ export async function resolveQueuedResult(
         signal?.throwIfAborted()
         const current=parseJob(await read(id,signal))
         signal?.throwIfAborted()
-        if(!current||current.state==='failed') throw new Error('maintenance.status_failed')
+        if(!current||current.state==='failed') throw new Error((current && current.error && current.error.trim()) || 'maintenance.status_failed')
         if(current.state==='succeeded') return current.result
     }
     throw new Error('maintenance.status_timeout')

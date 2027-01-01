@@ -60,6 +60,7 @@ export interface ICdn4gFormValues {
     tag: string
     remark: string
     squadUuids: string[]
+    nginxTarget?: string
 }
 
 export interface ICdn4gPlanResult {
@@ -79,7 +80,12 @@ export interface ICdn4gPlanResult {
         path: string
         locationPrefix: string
         nginxFile: string
-        nginxAction: 'add_location' | 'reuse_existing'
+        nginxAction: 'add_location' | 'reuse_existing' | 'create_server'
+        nginxRuntime?: string
+        nginxServerName?: string
+        nginxChoice?: string
+        nginxReason?: string
+        nginxCandidates?: { id: string; file: string; runtime: string; serverNames: string[]; hasLive?: boolean }[]
         squads: ICdn4gSquadItem[]
     }
 }
@@ -132,7 +138,7 @@ export function validateCdn4gForm(values: ICdn4gFormValues): string[] {
     if (!values.profileUuid) errors.push('Не выбран профиль конфигурации.')
     if (!values.countryLabel.trim()) errors.push('Укажите название страны/локации (например, 🇫🇮 Финляндия).')
     if (!isValidCdnDomain(values.cdnDomain)) {
-        errors.push('Укажите корректный CDN-домен (например, top3761830152.mwscdn.ru).')
+        errors.push('Укажите корректный CDN-домен (например, cdn.example.com).')
     }
     const port = typeof values.originPort === 'number' ? values.originPort : Number(values.originPort)
     if (!Number.isInteger(port) || port < 1024 || port > 65535) {
@@ -164,6 +170,7 @@ export function buildCdn4gPlanPayload(values: ICdn4gFormValues): Data {
     }
     if (values.tag.trim()) payload.tag = values.tag.trim()
     if (values.remark.trim()) payload.remark = values.remark.trim()
+    if (values.nginxTarget && values.nginxTarget.trim()) payload.nginxTarget = values.nginxTarget.trim()
     return payload
 }
 
