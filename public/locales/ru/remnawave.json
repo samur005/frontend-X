@@ -2844,7 +2844,9 @@
       "ss2022-password-missing": "Для Shadowsocks 2022 нужен серверный ключ.",
       "ss2022-key-length": "Ключ Shadowsocks 2022 должен быть base64 ровно от 32 байт."
     },
-    "cdn4g-subtitle": "Инбаунд + nginx origin + хост + сквады + проверка и удаление"
+    "cdn4g-subtitle": "Инбаунд + nginx origin + хост + сквады + проверка и удаление",
+    "mode-full": "Полная настройка (до подписки)",
+    "mode-json": "Только JSON в профиль (расширенный)"
   },
   "node-resources": {
     "title": "Ресурсы",
