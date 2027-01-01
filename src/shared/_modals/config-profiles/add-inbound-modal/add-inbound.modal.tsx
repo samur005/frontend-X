@@ -11,6 +11,7 @@ import {
     NumberInput,
     PasswordInput,
     ScrollArea,
+    SegmentedControl,
     Select,
     SimpleGrid,
     Stack,
@@ -65,6 +66,7 @@ import {
     XHTTP_MODES
 } from '@shared/utils/xray-inbound'
 import { Cdn4gTemplatePanel } from './cdn4g-template.panel'
+import { InboundTemplatePanel } from './inbound-template.panel'
 import {
     getLetsEncryptFilePair,
     getProfileTlsFilePairs
@@ -136,6 +138,7 @@ export const AddInboundModal = NiceModal.create((props: IProps) => {
     }, [profileConfig, otherProfileConfigs])
 
     const [mode, setMode] = useState<'xray' | 'cdn4g'>('xray')
+    const [xrayMode, setXrayMode] = useState<'full' | 'json'>('full')
     const [templateId, setTemplateId] = useState<TInboundTemplateId>(INBOUND_TEMPLATES[0].id)
     const template =
         INBOUND_TEMPLATES.find((item) => item.id === templateId) ?? INBOUND_TEMPLATES[0]
@@ -241,7 +244,7 @@ export const AddInboundModal = NiceModal.create((props: IProps) => {
     return (
         <CompoundModalShared
             buttons={
-                mode === 'xray' ? (
+                mode === 'xray' && xrayMode === 'json' ? (
                 <Tooltip label={t('add-inbound-modal.add')}>
                     <ActionIcon
                         color="teal"
@@ -358,6 +361,18 @@ export const AddInboundModal = NiceModal.create((props: IProps) => {
 
                 <Divider />
 
+                {mode === 'xray' && (
+                    <SegmentedControl
+                        data={[
+                            { value: 'full', label: t('add-inbound-modal.mode-full') },
+                            { value: 'json', label: t('add-inbound-modal.mode-json') }
+                        ]}
+                        fullWidth
+                        onChange={(v) => setXrayMode(v as 'full' | 'json')}
+                        value={xrayMode}
+                    />
+                )}
+
                 {mode === 'cdn4g' ? (
                     <Cdn4gTemplatePanel
                         onMutated={() => {
@@ -367,6 +382,17 @@ export const AddInboundModal = NiceModal.create((props: IProps) => {
                         }}
                         profileName={profile.name}
                         profileUuid={profile.uuid}
+                    />
+                ) : xrayMode === 'full' ? (
+                    <InboundTemplatePanel
+                        onMutated={() => {
+                            queryClient.invalidateQueries({
+                                queryKey: configProfilesQueryKeys._def
+                            })
+                        }}
+                        profileName={profile.name}
+                        profileUuid={profile.uuid}
+                        templateId={templateId}
                     />
                 ) : (
                 <>

@@ -2843,6 +2843,8 @@
       "ss2022-password-missing": "Shadowsocks 2022 requires a server key.",
       "ss2022-key-length": "Shadowsocks 2022 key must be base64 of exactly 32 bytes."
     },
+    "mode-full": "Full setup (to subscription)",
+    "mode-json": "JSON only in profile (advanced)",
     "cdn4g-subtitle": "Inbound + nginx origin + host + squads + verify & delete"
   },
   "node-resources": {
