@@ -66,7 +66,8 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
         path: CDN4G_DEFAULT_PATH,
         tag: '',
         remark: '',
-        squadUuids: []
+        squadUuids: [],
+        nginxTarget: ''
     })
 
     const [plan, setPlan] = useState<ICdn4gPlanResult | null>(null)
@@ -208,7 +209,7 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
             <Alert color="blue" icon={<TbCloud size={18} />} variant="light">
                 <Text size="sm">
                     {catalog?.notice ||
-                        'Ресурс CDN создаётся вручную в консоли MWS CDN. Панель не создаёт ресурс в MWS, но полностью настраивает origin на ноде (nginx), инбаунд VLESS XHTTP, хост и добавление в выбранные сквады подписки с проверкой, откатом и удалением.'}
+                        'Ресурс CDN создаётся вручную у вашего CDN-провайдера. Мастер настроит origin на ноде, инбаунд в профиле, хост и добавит его в выбранные сквады подписки.'}
                 </Text>
             </Alert>
 
@@ -298,10 +299,10 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
                 </Grid.Col>
                 <Grid.Col span={{ base: 12, sm: 8 }}>
                     <TextInput
-                        description="Домен ресурса из консоли MWS CDN"
+                        description="Домен CDN-ресурса у вашего CDN-провайдера"
                         label="CDN-домен"
                         onChange={(e) => setValues((p) => ({ ...p, cdnDomain: e.currentTarget.value }))}
-                        placeholder="top3761830152.mwscdn.ru"
+                        placeholder="cdn.example.com"
                         required
                         value={values.cdnDomain}
                     />
@@ -392,6 +393,32 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
                         <Text fw={600} size="sm">
                             Предпросмотр плана CDN xHTTP
                         </Text>
+                        {plan.summary?.nginxFile && (
+                            <Text size="xs">
+                                Файл nginx: <Code>{plan.summary.nginxFile}</Code>
+                                {plan.summary.nginxServerName ? ' · server_name ' + plan.summary.nginxServerName : ''}
+                                {plan.summary.nginxReason ? ' · ' + plan.summary.nginxReason : ''}
+                            </Text>
+                        )}
+                        {(plan.summary?.nginxCandidates?.length || plan.summary?.nginxAction === 'create_server') && (
+                            <Select
+                                label="Сайт nginx для origin CDN"
+                                description="Если подходящий origin не определён однозначно, мастер создаёт отдельный server-блок. Можно выбрать другой кандидат и составить план заново."
+                                data={[
+                                    { value: 'dedicated', label: 'Отдельный server-блок origin CDN' },
+                                    ...(plan.summary.nginxCandidates ?? []).map((c) => ({
+                                        value: c.id,
+                                        label: c.file + ' · ' + ((c.serverNames || []).join(', ') || 'без server_name') + (c.runtime === 'docker' ? ' · remnawave-nginx' : '')
+                                    }))
+                                ]}
+                                value={values.nginxTarget || plan.summary.nginxChoice || 'dedicated'}
+                                onChange={(val) => {
+                                    setValues((prev) => ({ ...prev, nginxTarget: val || '' }))
+                                    setPlan(null)
+                                    setConfirmed(false)
+                                }}
+                            />
+                        )}
                         {plan.checks.map((chk) => (
                             <Text key={chk} size="xs">
                                 ✓ {chk}
