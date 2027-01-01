@@ -92,7 +92,7 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
                 squadUuids: prev.squadUuids.length ? prev.squadUuids : parsed.squads.map((s) => s.uuid)
             }))
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Не удалось загрузить каталог 4G CDN.')
+            setError(err instanceof Error ? err.message : 'Не удалось загрузить каталог CDN xHTTP.')
         } finally {
             setLoadingCatalog(false)
         }
@@ -120,7 +120,7 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
             const res = (await runMaintenanceJob('cdn4g.plan', buildCdn4gPlanPayload(values))) as ICdn4gPlanResult
             setPlan(res)
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Ошибка preflight-проверки 4G CDN.')
+            setError(err instanceof Error ? err.message : 'Ошибка preflight-проверки CDN xHTTP.')
         } finally {
             setBusyAction(null)
         }
@@ -138,7 +138,7 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
             onMutated?.()
             await loadCatalog()
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Ошибка применения 4G CDN (изменения откачены).')
+            setError(err instanceof Error ? err.message : 'Ошибка применения CDN xHTTP (изменения откачены).')
             await loadCatalog()
         } finally {
             setBusyAction(null)
@@ -167,7 +167,7 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
             const res = (await runMaintenanceJob('cdn4g.remove.plan', { operationId })) as ICdn4gRemovePlanResult
             setRemovePlan(res)
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Не удалось составить план удаления 4G CDN.')
+            setError(err instanceof Error ? err.message : 'Не удалось составить план удаления CDN xHTTP.')
         } finally {
             setBusyAction(null)
         }
@@ -184,7 +184,7 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
             onMutated?.()
             await loadCatalog()
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Не удалось удалить 4G CDN.')
+            setError(err instanceof Error ? err.message : 'Не удалось удалить CDN xHTTP.')
         } finally {
             setBusyAction(null)
         }
@@ -195,7 +195,7 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
             <Group gap="xs" py="md">
                 <Loader size="xs" />
                 <Text c="dimmed" size="sm">
-                    Загружаем список нод, сквадов и состояние 4G CDN...
+                    Загружаем список нод, сквадов и состояние CDN xHTTP...
                 </Text>
             </Group>
         )
@@ -219,7 +219,7 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
             )}
 
             {(catalog?.pendingOperations.length ?? 0) > 0 && (
-                <Alert color="orange" icon={<TbAlertTriangle size={18} />} title="Есть незавершённая операция 4G CDN">
+                <Alert color="orange" icon={<TbAlertTriangle size={18} />} title="Есть незавершённая операция CDN xHTTP">
                     <Stack gap="xs">
                         {catalog!.pendingOperations.map((op) => (
                             <Group justify="space-between" key={op.operationId}>
@@ -246,7 +246,7 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
                     icon={applyResult.verificationStatus === 'verified' ? <TbCheck size={18} /> : <TbAlertTriangle size={18} />}
                     title={
                         applyResult.verificationStatus === 'verified'
-                            ? '4G CDN создан и полностью проверен'
+                            ? 'CDN xHTTP создан и полностью проверен'
                             : 'Origin на ноде работает, но CDN не подтверждён'
                     }
                     variant="light"
@@ -390,7 +390,7 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
                 <Paper p="sm" radius="md" withBorder>
                     <Stack gap="xs">
                         <Text fw={600} size="sm">
-                            Предпросмотр плана 4G CDN
+                            Предпросмотр плана CDN xHTTP
                         </Text>
                         {plan.checks.map((chk) => (
                             <Text key={chk} size="xs">
@@ -423,7 +423,7 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
 
             {profileManaged.length > 0 && (
                 <>
-                    <Divider label="Настроенные 4G CDN в этом профиле" labelPosition="left" />
+                    <Divider label="Настроенные CDN xHTTP в этом профиле" labelPosition="left" />
                     <Stack gap="xs">
                         {profileManaged.map((op) => (
                             <Paper key={op.operationId} p="xs" radius="md" withBorder>
@@ -468,7 +468,7 @@ export function Cdn4gTemplatePanel({ profileUuid, profileName, onMutated }: IPro
                 <Paper p="sm" radius="md" withBorder>
                     <Stack gap="xs">
                         <Text c="red" fw={600} size="sm">
-                            Подтверждение удаления 4G CDN «{removePlan.remark}»
+                            Подтверждение удаления CDN xHTTP «{removePlan.remark}»
                         </Text>
                         {removePlan.items.map((item) => (
                             <Text key={item} size="xs">

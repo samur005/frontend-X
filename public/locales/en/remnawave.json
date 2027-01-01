@@ -2773,7 +2773,7 @@
       "trojan": "Trojan",
       "shadowsocks": "Shadowsocks",
       "hysteria": "Hysteria",
-      "cdn4g": "4G / CDN (end-to-end to subscription)"
+      "cdn4g": "CDN xHTTP (end-to-end to subscription)"
     },
     "templates": {
       "vless-tcp-reality": "VLESS · TCP · Reality",
@@ -2789,7 +2789,7 @@
       "shadowsocks-2022": "Shadowsocks 2022",
       "shadowsocks-classic": "Shadowsocks (classic)",
       "hysteria2": "Hysteria 2",
-      "cdn4g-mws": "4G CDN (MWS XHTTP)"
+      "cdn4g-mws": "CDN xHTTP"
     },
     "tls-paths": {
       "node-description": "Use paths visible to Xray on every node running this profile (inside the container if applicable). These suggestions do not check for files on the node.",

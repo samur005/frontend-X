@@ -2774,7 +2774,7 @@
       "trojan": "Trojan",
       "shadowsocks": "Shadowsocks",
       "hysteria": "Hysteria",
-      "cdn4g": "4G / CDN (полная настройка до подписки)"
+      "cdn4g": "CDN xHTTP (полная настройка до подписки)"
     },
     "templates": {
       "vless-tcp-reality": "VLESS · TCP · Reality",
@@ -2790,7 +2790,7 @@
       "shadowsocks-2022": "Shadowsocks 2022",
       "shadowsocks-classic": "Shadowsocks (классический)",
       "hysteria2": "Hysteria 2",
-      "cdn4g-mws": "4G CDN (MWS XHTTP)"
+      "cdn4g-mws": "CDN xHTTP"
     },
     "tls-paths": {
       "node-description": "Укажи пути, доступные Xray на всех нодах этого профиля. Если Xray в Docker, это пути внутри контейнера. Наличие файлов на нодах не проверяется.",
